@@ -20,7 +20,9 @@ const row=(box,e,size)=>{const s=box.addStack();s.centerAlignContent();s.spacing
 const tile=(box,big)=>{const mid=f=>{const s=box.addStack();s.addSpacer();f(s);s.addSpacer()};
   mid(s=>{const p=s.addStack();p.backgroundColor=C('#ffe7de');p.cornerRadius=11;p.setPadding(3,12,3,12);const t=p.addText(say(now,{weekday:'long'}));t.font=R(12);t.textColor=C('#a9512f');t.lineLimit=1;t.minimumScaleFactor=.7});
   mid(s=>{const t=s.addText(String(now.getDate()));t.font=R(big,'light');t.textColor=INK});
-  mid(s=>{const t=s.addText(say(now,{month:'long'}));t.font=R(14,'semi');t.textColor=INK})};
+  mid(s=>{const t=s.addText(say(now,{month:'long'}));t.font=R(14,'semi');t.textColor=INK});
+  // how many entries today has: the app icon itself can only carry the number of unread messages
+  if(fam!='small'&&today.length&&data){box.addSpacer(3);mid(s=>{const t=s.addText(many);t.font=R(11);t.textColor=SOFT;t.lineLimit=1})}};
 if(fam.startsWith('accessory')){
   const next=open.find(e=>e.start)||open[0]||later[0];
   if(fam=='accessoryCircular'){w.addAccessoryWidgetBackground=true;const a=w.addText(String(now.getDate()));a.font=R(22,'bold');a.centerAlignText();const b=w.addText(today.length?'● '+today.length:say(now,{weekday:'short'}).replace('.',''));b.font=R(10);b.centerAlignText()}
@@ -31,7 +33,7 @@ if(fam.startsWith('accessory')){
   if(fam=='small'){w.setPadding(12,12,12,12);w.addSpacer();tile(w,50);w.addSpacer(6);const s=w.addStack();s.addSpacer();const t=s.addText(today.length&&data?many:none);t.font=R(12);t.textColor=SOFT;t.lineLimit=1;t.minimumScaleFactor=.7;s.addSpacer();w.addSpacer()}
   else{const large=fam!='medium';w.setPadding(14,14,14,16);const all=w.addStack();all.spacing=16;if(large)all.layoutVertically();else all.centerAlignContent();
     const l=all.addStack();l.layoutVertically();l.backgroundColor=C('#ffffff');l.cornerRadius=18;l.setPadding(10,8,10,8);if(!large)l.size=new Size(116,0);tile(l,large?46:44);
-    const r=all.addStack();r.layoutVertically();r.spacing=large?8:6;const max=large?7:4,now1=open.slice(0,max);
+    const r=all.addStack();r.layoutVertically();r.spacing=large?8:6;const max=large?6:4,now1=open.slice(0,max);
     const head=x=>{const t=r.addText(x);t.font=R(12);t.textColor=SOFT};
     if(now1.length)for(const e of now1)row(r,e,large?15:14);else head(none);
     const rest=later.slice(0,Math.max(0,max-Math.max(now1.length,1)-1));if(rest.length&&data){head(de?'Demnächst':'Coming up');for(const e of rest)row(r,e,large?15:14)}

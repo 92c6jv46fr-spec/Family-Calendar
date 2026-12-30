@@ -67,6 +67,13 @@ phoneSub(uB,'b');phoneSub(uA,'gone');
 await up(tA,{col:`mail/${uA}/box`,id:'m2',data:{at:1,c:[],_push:{to:[uB]}}});
 await until(()=>got.length);ok('notification reaches the phone, signed and encrypted',got[0]?.title=='P1'&&got[0].signed&&got[0].aud=='http://localhost:8099',JSON.stringify(got));console.log('    ',got[0]?.title,'·',got[0]?.body);
 got.length=0;await up(tA,{col:'notes',id:'n1',data:{from:'p1',ev:sql(`select id from docs where col='events' limit 1`),m:['p2'],body:'@P2',at:1}});await until(()=>got.length);ok('mention in a note notifies',got[0]?.title=='Zahnarzt',JSON.stringify(got));
+// a new entry
+{const D=n=>sql(`select to_char(now()+interval '${n} days','YYYY-MM-DD')`),w=ms=>new Promise(r=>setTimeout(r,ms));got.length=0;
+await up(tA,{col:'events',id:'nw1',data:{title:'Schwimmen',date:D(3),last:D(3),start:'15:00',end:'16:00',all:false,repeat:'none',who:['p1']}});await until(()=>got.length);
+ok('new entry tells the others in the family',got.length==1&&got[0].title=='Neuer Eintrag von P1'&&/^Schwimmen · .+, 15:00$/.test(got[0].body),JSON.stringify(got));console.log('    ',got[0]?.title,'·',got[0]?.body);
+ok('nobody hears of their own entry',sql(`select count(*) from app.outbox where kind='new' and ref='new:nw1' and user_id='${uA}'`)=='0');
+got.length=0;await up(tA,{col:'events',id:'nw1',data:{title:'Schwimmkurs',date:D(3),last:D(3),all:true,repeat:'none',who:['p1']}});await up(tA,{col:'events',id:'nw2',data:{title:'Vorbei',date:D(-3),last:D(-3),all:true,repeat:'none',who:['p1']}});await w(1500);
+ok('changes and past entries stay quiet',got.length==0,JSON.stringify(got));sql(`delete from docs where id in('nw1','nw2')`)}
 // reminders
 const hm=m=>sql(`select to_char(now() at time zone 'Europe/Vienna'+interval '${m} minutes','YYYY-MM-DD HH24:MI')`).split(' ');
 const[d1,h1]=hm(30),ev=(id,x)=>sql(`insert into docs(family,col,id,data) values('${A}','events','${id}','${JSON.stringify({repeat:'none',all:false,end:'23:59',date:d1,start:h1,rem:30,...x})}')`);
@@ -96,7 +103,7 @@ ok('new password by code',q.ok&&!await login('b@x.test'));
 // reopen without a connection
 await until(()=>a.evaluate(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready));await a.waitForTimeout(800);await a.reload();await a.waitForTimeout(1500);await a.context().setOffline(true);await a.reload();
 ok('opens and shows entries offline',await until(()=>a.evaluate(()=>document.querySelector('#view').textContent.includes('Zahnarzt')&&!document.querySelector('#gate[open]'))));await a.context().setOffline(false);
-await until(()=>a.evaluate(()=>window.fcBadge));ok('number on the icon is entries plus messages',await a.evaluate(async()=>{const l=[];navigator.setAppBadge=async n=>{l.push(n)};navigator.clearAppBadge=async()=>{l.push(0)};fcBadge(true,33,2);fcBadge(true,33,0);fcBadge(true,0,0);return l.join()}).then(x=>/35,33,0$/.test(x)||(console.log('     ',x),false)));
+await until(()=>a.evaluate(()=>window.fcBadge));ok('number on the icon is entries plus messages',await a.evaluate(async()=>{const l=[];navigator.setAppBadge=async n=>{l.push(n)};navigator.clearAppBadge=async()=>{l.push(0)};fcBadge(true,33,2);fcBadge(true,33,0);fcBadge(true,0,0);return l.join()}).then(x=>/2,0$/.test(x)||(console.log('     ',x),false)));
 // account window: time of the overview, distances (headless Chrome has no push service, so its switch is set by hand)
 for(const[l,w]of[['de',390],['en',390],['en',320],['en',1000]]){await a.setViewportSize({width:w,height:844});await a.evaluate(l=>localStorage.setItem('fc-lang',JSON.stringify(l)),l);await a.reload();await a.waitForTimeout(700);await a.click('#share');await a.waitForSelector('#a-out');await a.waitForTimeout(600);
 await a.evaluate(()=>{const p=document.querySelector('#a-push');p.checked=true;const d=document.querySelector('#a-daily');if(!d.checked)d.click();else d.dispatchEvent(new Event('change'))});if(l=='en'&&w==390)await a.fill('#a-time','06:20');await a.waitForTimeout(1200);

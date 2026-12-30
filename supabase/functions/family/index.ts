@@ -38,11 +38,15 @@ async function join(b: { code?: string; email?: string; password?: string }) {
   return done ? say({ ok: 1 }) : say({ error: "code" }, 400);
 }
 
-type Push = { kind: string; ref: string; endpoint: string; p256dh: string; auth: string; lang: string; n?: number; data: { from?: string; title?: string; start?: string; rem?: number; snd?: string; list?: { title: string; start: string }[] } };
+type Push = { kind: string; ref: string; endpoint: string; p256dh: string; auth: string; lang: string; n?: number; data: { from?: string; title?: string; start?: string; date?: string; rem?: number; snd?: string; list?: { title: string; start: string }[] } };
 function words(p: Push) {
   const de = p.lang == "de", d = p.data, who = d.from || (de ? "Familie" : "Family");
   if (p.kind == "msg") return { title: who, body: de ? "hat dir eine Nachricht geschrieben" : "sent you a message" };
   if (p.kind == "note") return { title: d.title || (de ? "Notiz" : "Note"), body: de ? `${who} hat dich in einer Notiz erwähnt` : `${who} mentioned you in a note` };
+  if (p.kind == "new") {
+    const day = d.date ? new Date(d.date + "T12:00:00Z").toLocaleDateString(de ? "de-AT" : "en-GB", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" }) : "";
+    return { title: de ? `Neuer Eintrag von ${who}` : `New entry from ${who}`, body: [d.title, [day, d.start].filter(Boolean).join(", ")].filter(Boolean).join(" · ").slice(0, 300) };
+  }
   if (p.kind == "day") {
     const l = d.list ?? [], c = l.length;
     return { title: c ? (de ? `Heute ${c} ${c == 1 ? "Eintrag" : "Einträge"}` : `${c} ${c == 1 ? "entry" : "entries"} today`) : de ? "Heute ist nichts geplant" : "Nothing planned today",

@@ -787,7 +787,7 @@ const listView=()=>{const[a,z]=period(),n=now(),long=events.filter(e=>shown(e)&&
     out+=`<section class="${d==n?'now ':''}${w!=week&&m==mon?'gap':''}"><button class="ld" data-go="${d}" aria-label="${esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))}"><span>${wdName(D(d).getDay())}</span><b>${D(d).getDate()}</b></button><div>${es.map(e=>line(e,d)).join('')}</div></section>`;mon=m;week=w}
   const day=k=>`<span class="v"><i>${ddmm(lst[k])}${lst[k].slice(0,4)!=n.slice(0,4)?lst[k].slice(2,4):''}</i><input type="date" data-l="${k}" aria-label="${t('l'+k)}" value="${lst[k]}"></span>`;
   return`<div class="lv"><div class="lf"><div class="wd" role="group" aria-label="${t('showdays')}">${WD.map(i=>`<label><input type="checkbox" data-lwd="${i}"${lst.days.includes(i)?' checked':''}><span>${wdName(i)}</span></label>`).join('')}</div><div class="lp"><select data-l="span" aria-label="${t('list')}">${Object.entries(t('spans')).map(([k,v])=>opt(k,v,lst.span)).join('')}</select>${lst.span=='own'?`<div class="vals">${day('from')}<em>${t('lto')}</em>${day('to')}</div>`:''}</div></div>
-${long.length?`<h3>${t('through')}</h3><div class="long">${long.map(e=>line(e,e.date<a?a:e.date,1)).join('')}</div>`:''}${out||(long.length?'':`<p class="none">${t('nolist')}</p>`)}</div>`};
+${long.length?`<h3>${t('through')}</h3><div class="long">${long.map(e=>line(e,e.date<a?a:e.date,1)).join('')}</div>`:''}${out}</div>`};
 
 // ---- year view: twelve small months. A day takes the colours of the people who have something special on it;
 // what comes back every day or week is left out, or the whole year would be coloured. Several days in a row join up. ----
@@ -836,7 +836,7 @@ function dayView(){
   const single=(m,e)=>{const[a,b]=box(e);return!of(timed,m).some(o=>o!=e&&(([c,d])=>c<b&&d>a)(box(o)))};
   const own=(m,i,free1)=>!m?undefined:e=>{const by=k=>cols[k]&&e.who.includes(cols[k].id)&&free1(cols[k],e)&&free1(m,e),l=by(i-1),r=by(i+1);return{c:tile(m),quiet:l,on:r,cls:(l?' run':'')+(r?' goes':'')}};
   const lone=m=>of(whole,m).length==1;
-  const heads=slim?(all.length?'':`<p class="none">${t('free')}</p>`):`<i></i>`+cols.map(m=>m?`<h2>${face(m)}<span>${esc(m.name)}${of(es,m).length?'':`<small>${t('free')}</small>`}</span></h2>`:'<i></i>').join('');
+  const heads=slim?'':`<i></i>`+cols.map(m=>m?`<h2>${face(m)}<span>${esc(m.name)}</span></h2>`:'<i></i>').join('');
   return`<div class="day" style="--n:${cols.length};--px:${px}px"><div class="top">${heads}${known.length?`<div class="known">${known.map(e=>card(e,cur,0)).join('')}</div>`:''}${whole.length?`<i></i>`+cols.map((m,i)=>`<div class="list">${of(whole,m).map(e=>card(e,cur,slim,own(m,i,lone)?.(e))).join('')}</div>`).join(''):''}</div>
 <div class="scale" style="height:${(to-from)*px}px"><div class="axis">${Array.from({length:to-from},(_,i)=>`<time style="top:${i*px}px">${String(from+i).padStart(2,'0')}:00</time>`).join('')}</div>
 ${cols.map((m,i)=>`<div class="lane" data-who="${m?esc(m.id):''}"><div class="nowl" hidden></div>${slots(of(timed,m),slim,own(m,i,single))}${rest(m)}</div>`).join('')}</div></div>`}
@@ -1009,7 +1009,7 @@ function render(){
   }else if(view=='week'){
     const a=monday(cur),z=plus(a,6);
     $('title').innerHTML=`${t('kw')} ${kw(a)} <small>${ddmm(a)} – ${ddmm(z)}</small>`;
-    const isle=i=>{const d=plus(a,i);return`<section class="${d==n?'now':''}"><button class="head" data-go="${d}"><span class="num">${D(d).getDate()}</span>${fmt(d,{weekday:narrow.matches?'short':'long'})}</button><div class="list">${at(d).map(e=>card(e,d)).join('')||`<p class="none">${t('free')}</p>`}</div></section>`};
+    const isle=i=>{const d=plus(a,i);return`<section class="${d==n?'now':''}"><button class="head" data-go="${d}"><span class="num">${D(d).getDate()}</span>${fmt(d,{weekday:narrow.matches?'short':'long'})}</button><div class="list">${at(d).map(e=>card(e,d)).join('')}</div></section>`};
     // tablet: the weekend shares one place while it is quiet, and gets full islands once a day has more than one entry
     const busy=[5,6].some(i=>at(plus(a,i)).length>1);
     h=`<div class="week${busy?' busy':''}">${[0,1,2,3,4].map(isle).join('')}<div class="wkend">${isle(5)+isle(6)}</div></div>`;
