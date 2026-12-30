@@ -1289,21 +1289,22 @@ const LETTER='<rect x="-5.500" y="-3.800" width="11" height="7.600" rx="1.300" f
 // the same animals on the body: scaled from the face grid to the head of the figure
 const onBody=x=>x?`<g transform="translate(11.420 12.730) scale(.774)" stroke-width="1.030">${x}</g>`:'';
 // turn (an id): the figure faces what stands to its right; face and belly move that way and get narrower, the feet point there
-const SKULL='M30 22.300c9.200 0 14.700 5.200 14.700 12.200S38.500 46.600 30 46.600 15.300 41.500 15.300 34.500 20.800 22.300 30 22.300z',TURN='translate(7.600 0) scale(.86 1)';
+// SIDE: the body seen half from the side, straight back on the left, round tummy on the right
+const SIDE='M24 44C20.800 49.500 19 64 30.500 64C42.500 64 42.300 52 37.500 44z',SKULL='M30 22.300c9.200 0 14.700 5.200 14.700 12.200S38.500 46.600 30 46.600 15.300 41.500 15.300 34.500 20.800 22.300 30 22.300z',TURN='translate(7.600 0) scale(.86 1)';
 const figure=(m,shut,extra,sit,turn)=>{const c=skin(m),k=pet(m),N=MORE[k],ear=N&&(shut?N.ear[0].replace(' fill="#fff"',''):N.ear[0]),ears=N&&(N.one?ear:both(ear)),[back,front,tail]=N?[onBody((N.back||'')+ears),onBody(N.mark),N.tail]:FIG[k],wh=front.endsWith('w'),[ex,ey]=N?.eye?[11.42+N.eye[0]*.774,12.73+N.eye[1]*.774]:[24.2,36.3],lid=x=>`M${x-1.9} ${ey-.3}q1.900 1.700 3.800 0`,to=z=>turn&&z?`<g transform="${TURN}">${z}</g>`:z,frog=k=='frog',brow=['sheep','unicorn'].includes(k),
-  marks=!turn||!N?.mark||!wh&&brow?(turn&&brow?`<g transform="translate(1.800 0)">${front}</g>`:wh?front.slice(0,-1):front):`<clipPath id="${turn}-head"><path d="${SKULL}"/></clipPath><g clip-path="url(#${turn}-head)">${to(front)}</g>`;return`<g fill="${c}">${tail?`<g class="tl">${tube(c,tail)}</g>`:''}${sit?'':''+`${twin(`<g transform="translate(25.500 64.300)"><g data-k="f1">${FOOT[c.kind](c)}</g></g>`).replace(/k=.f1(?!.*k=.f1)/s,'k="f2').replace(/^/,turn?'<g transform="translate(1.300 0)">':'<g>')}</g>`}<path d="M21.500 44C18 52 17.800 64 30 64S42 52 38.500 44z"/><ellipse cx="${turn?33.200:30}" cy="56" rx="${turn?5.300:6.500}" ry="6.800" fill="#fff" fill-opacity=".6" stroke="none"/>
+  marks=!turn||!N?.mark||!wh&&brow?(turn&&brow?`<g transform="translate(1.800 0)">${front}</g>`:wh?front.slice(0,-1):front):`<clipPath id="${turn}-head"><path d="${SKULL}"/></clipPath><g clip-path="url(#${turn}-head)">${to(front)}</g>`;return`<g fill="${c}">${tail?`<g class="tl">${tube(c,tail)}</g>`:''}${sit?'':''+`${twin(`<g transform="translate(25.500 64.300)"><g data-k="f1">${FOOT[c.kind](c)}</g></g>`).replace(/k=.f1(?!.*k=.f1)/s,'k="f2').replace(/^/,turn?'<g transform="translate(1.300 0)">':'<g>')}</g>`}${turn?`<path d="${SIDE}"/><clipPath id="${turn}-body"><path d="${SIDE}"/></clipPath><ellipse clip-path="url(#${turn}-body)" cx="37.500" cy="56" rx="5.600" ry="6.600" fill="#fff" fill-opacity=".6" stroke="none"/><path d="${SIDE}" fill="none"/>`:'<path d="M21.500 44C18 52 17.800 64 30 64S42 52 38.500 44z"/><ellipse cx="30" cy="56" rx="6.500" ry="6.800" fill="#fff" fill-opacity=".6" stroke="none"/>'}
 <g data-k="head">${back}${N?.head?onBody(`<path d="${N.head}"/>`):`<path d="${SKULL}"/>`}${marks}
 ${turn?`<g transform="${frog?'translate(1.200 0)':TURN}">`:''}<g stroke="none"><circle cx="20.800" cy="39.600" r="2.300" fill="#f2a5ae" opacity=".45"/><circle cx="${turn?37.300:39.200}" cy="39.600" r="2.300" fill="#f2a5ae" opacity=".45"/>${shut?'':`<g data-k="eyes" data-y="${ey}" style="--ey:${ey}px" fill="#5d5a68"><circle cx="${ex}" cy="${ey}" r="${1.25*(N?.pupil||1)}"/><circle cx="${60-ex}" cy="${ey}" r="${1.25*(N?.pupil||1)}"/></g>`}${N?.snout?'':k=='chick'?'<path d="M28.300 37.700q1.700-.9 3.400 0-.5 2-1.700 2.300-1.200-.3-1.700-2.300z" fill="#eeb483"/>':'<ellipse cx="30" cy="37.800" rx="1.050" ry=".75" fill="#5d5a68"/>'}</g>
 ${N?.snout?`<g class="sn">${onBody(N.snout(c))}</g>`:k=='chick'?'':'<path d="M28.400 39.600q.8.900 1.600 0 .8.900 1.600 0" fill="none" stroke-width=".8"/>'}${wh?twin('<path d="M18 37.200l-4.200-.7M18.100 39l-3.900.6" fill="none" stroke-width=".6"/>'):''}${shut?`<path d="${lid(ex)+lid(60-ex)}" fill="none" stroke="#5d5a68" stroke-width=".9"/>`:''}${turn?'</g>':''}${extra||''}</g></g>`};
-const scene=(m,p)=>{const c=skin(m);return`<svg class="scene" data-pet="${c.pet}" viewBox="20 0 85 70" aria-hidden="true"><defs><clipPath id="${p}-hole"><path d="${HOLE}"/></clipPath></defs>
+const scene=(m,p)=>{const c=skin(m),limb=k=>(flies(c)?`<path data-k="${k}1" data-wing="1" fill="${c}"/>`:`<path data-k="${k}1" fill="none" stroke-width="5.300"/><path data-k="${k}2" fill="none" stroke="${c}" stroke-width="3.700"/><g data-k="${k}3">${tip(c)}</g>`)+(k=='a'?`<ellipse data-k="a0" cx="29" cy="49.700" rx="2.600" ry="2.200" fill="${c}" stroke="none"/>`:'');return`<svg class="scene" data-pet="${c.pet}" viewBox="20 0 85 70" aria-hidden="true"><defs><clipPath id="${p}-hole"><path d="${HOLE}"/></clipPath></defs>
 <path d="M32 66.500H95" stroke="#e6edf0" stroke-width="1.400" stroke-linecap="round"/><path d="M69 66q-.6-2-1.800-2.800M69.600 66q0-2.600.6-3.800M88.500 66q.3-2 1.500-3M87.800 66q-.1-2-.9-3" stroke="#b5d3bb" stroke-width=".9" stroke-linecap="round" fill="none"/>
 <g ${FINE}><rect x="77.200" y="50" width="2.800" height="16" rx=".8" fill="#f3e9dc"/><path d="M67.500 50.500V41Q67.500 31.500 78.500 31.500Q89.500 31.500 89.500 41V50.500z" fill="#ffe6dc"/><path d="${HOLE}" fill="#d3c3c6"/>
 <g clip-path="url(#${p}-hole)"><path d="M69 49L72.600 45.400H84.400L88 49z" fill="#eadcda" stroke="none"/><g data-k="in">${LETTER}</g></g>
 <g data-k="door"><path d="${HOLE}" fill="#fff6f1"/><circle cx="73.200" cy="42.500" r=".9" fill="${LINE}" stroke="none"/></g>
 <g data-k="late"><circle cx="89" cy="32.500" r="5" fill="#fff"/><path d="M89 29.800v2.900l1.900 1" fill="none"/></g>
-<g data-k="body">${figure(m,0,'',0,p+'-turn')}</g>
+${limb('b')}<g data-k="body">${figure(m,0,'',0,p+'-turn')}</g>
 <g data-k="out">${LETTER}</g>
-${['a','b'].map(k=>flies(c)?`<path data-k="${k}1" data-wing="1" fill="${c}"/>`:`<path data-k="${k}1" fill="none" stroke-width="5.300"/><path data-k="${k}2" fill="none" stroke="${c}" stroke-width="3.700"/><g data-k="${k}3">${tip(c)}</g>`).join('')}</g></svg>`};
+${limb('a')}</g></svg>`};
 const soft=x=>x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10);
 // value at time t from [[time,value],...], easing between the stops
 const track=(ks,t)=>{let i=0;while(i<ks.length-1&&ks[i+1][0]<=t)i++;const A=ks[i],B=ks[i+1];if(!B)return A[1];const f=soft((t-A[0])/(B[0]-A[0]));return Array.isArray(A[1])?A[1].map((v,j)=>v+(B[1][j]-v)*f):A[1]+(B[1]-A[1])*f};
@@ -1368,13 +1369,14 @@ const idle=(ms,named)=>{let k,art,w=66,box='2 2 66 67';
 
 // hands and letter are measured from the animal; it waits right beside the mailbox, turned to it, and makes one small step to post the letter
 // WIDE: animals whose ears or mane need a little more room
-const REST=20.500,NEAR=22,WIDE={elephant:5.500,lion:2.600,monkey:3.400,koala:2.800,mouse:2.200,sheep:2.600,cat:1.600,bunny:1.600,dog:1.600},MOVE={end:4900,
+const REST=20.500,NEAR=23.500,WIDE={elephant:5.500,lion:2.600,monkey:3.400,koala:2.800,mouse:2.200,sheep:2.600,cat:1.600,bunny:1.600,dog:1.600},MOVE={end:4900,
  walk:[[0,REST],[650,NEAR],[4000,NEAR],[4700,REST]],
  tilt:[[600,0],[950,3],[1500,-3],[1750,-3],[2200,3],[2750,4],[3650,2],[4000,0]],
- b:[[550,[43.500,55.500]],[950,[51,42.5]],[1250,[56,41.5]],[1650,[42.500,55]],[1750,[42.500,55]],[2200,[51.5,42]],[2750,[51.2,44.6]],[2880,[51.2,44.6]],[3120,[47.5,45.5]],[3330,[56,41.5]],[3650,[51,42.5]],[4000,[43.500,55.500]]],
- a:[[0,[32.500,57.500]],[1750,[32.500,57.500]],[2050,[20.5,57.5]],[4300,[20.5,57.5]],[4650,[32.500,57.500]]],
+ // b: the far arm, behind the body, opens the door and posts; a: the near arm, holds the letter against the tummy
+ b:[[550,[45,58.4]],[950,[49.5,43.5]],[1250,[51.5,42.5]],[1650,[45,58.4]],[1750,[45,58.4]],[2200,[50.8,43.2]],[2750,[51,44.8]],[2880,[51,44.8]],[3120,[48.5,46]],[3330,[51.5,42.5]],[3650,[49.5,43.5]],[4000,[45,58.4]]],
+ a:[[0,[37.3,56.6]],[1750,[37.3,56.6]],[2100,[33.5,59.3]],[4250,[33.5,59.3]],[4650,[37.3,56.6]]],
  door:[[950,1],[1350,.14],[3300,.14],[3660,1]],
- letter:[[1750,[38,55.500,-8]],[2200,[56,41,0]]],
+ letter:[[1750,[41.900,55.300,-6]],[2200,[55,41.300,0]]],
  // set down on the floor of the box, where it stays until the door is shut
  lay:[[2200,[78,41,1]],[2750,[77.4,43.9,.8]]],
  blink:[[2800,1],[2890,.1],[2980,1]],
@@ -1387,8 +1389,9 @@ function pose(svg,t){
   g('f1').setAttribute('transform',`translate(0 ${-Math.max(0,st)*1.5})`);g('f2').setAttribute('transform',`translate(0 ${-Math.max(0,-st)*1.5})`);
   g('eyes').setAttribute('transform',`translate(0 ${(+g('eyes').dataset.y||36.3)*(1-v('blink'))}) scale(1 ${v('blink')})`);
   const d=v('door');g('door').setAttribute('transform',`translate(${86.5*(1-d)} 0) scale(${d} 1)`);
-  for(const[k,sx]of[['a',23.500],['b',38.500]]){let[hx,hy]=v(k);hx+=x0;const x=sx+x0,y=50,len=Math.hypot(hx-x,hy-y),slack=Math.sqrt(Math.max(0,13*13-len*len))/2,side=k=='a'?-1:1;
-    const cx=(x+hx)/2+side*slack*.6,cy=(y+hy)/2+slack*.4,q=`M${x} ${y}Q${cx} ${cy} ${hx} ${hy}`;if(g(k+'1').dataset.wing){g(k+'1').setAttribute('d',wing(`M${x} ${y}Q${cx.toFixed(3)} ${cy.toFixed(3)} ${hx.toFixed(3)} ${hy.toFixed(3)}`));continue}g(k+'3').setAttribute('transform',`translate(${hx} ${hy}) rotate(${Math.atan2(hy-cy,hx-cx)*57.3})`);g(k+'1').setAttribute('d',q);g(k+'2').setAttribute('d',q)}
+  for(const[k,sx]of[['a',29.500],['b',36.500]]){let[hx,hy]=v(k);hx+=x0;const x=sx+x0,y=k=='a'?50.500:50,len=Math.hypot(hx-x,hy-y),slack=Math.sqrt(Math.max(0,13*13-len*len))/2;
+    const cx=(x+hx)/2-slack*.25,cy=(y+hy)/2+slack*.55,q=`M${x} ${y}Q${cx} ${cy} ${hx} ${hy}`;if(g(k+'1').dataset.wing){g(k+'1').setAttribute('d',wing(`M${x} ${y}Q${cx.toFixed(3)} ${cy.toFixed(3)} ${hx.toFixed(3)} ${hy.toFixed(3)}`));continue}g(k+'3').setAttribute('transform',`translate(${hx} ${hy}) rotate(${Math.atan2(hy-cy,hx-cx)*57.3})`);g(k+'1').setAttribute('d',q);g(k+'2').setAttribute('d',q)}
+  g('a0').setAttribute('transform',`translate(${x0} 0)`);
   const again=t>=4300,inside=t>=2200&&!again,[lx,ly,lr]=again?MOVE.letter[0][1]:v('letter'),[ix,iy,iz]=v('lay');
   g('out').style.display=inside?'none':'';g('in').style.display=inside?'':'none';
   g('out').setAttribute('transform',`translate(${lx+x0} ${ly}) rotate(${lr}) scale(${again?v('fresh'):1})`);
