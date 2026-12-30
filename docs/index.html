@@ -1253,8 +1253,11 @@ const PLAY='<path class="go" d="M8.500 6.200v11.600q0 1 .9.500l8.800-5.500q.8-.5
 // ---- soft sounds for reminders, made on the device: [pitch, start, length, loudness] ----
 const TUNES={bell:['sine',[[1318,0,1.6,.3],[2637,0,.7,.08],[1760,.22,1.8,.26],[3520,.22,.7,.06]]],chime:['sine',[[1568,0,2,.18],[2093,.16,2,.16],[1760,.36,2.200,.16],[2637,.58,2.400,.12]]],wood:['triangle',[[523,0,.35,.4],[659,.16,.35,.38],[784,.32,.35,.38],[1047,.48,.6,.36]]],bird:['sine',[[2300,0,.12,.2,3100],[2700,.17,.1,.2,3300],[2400,.5,.12,.2,3200],[3000,.66,.16,.18,2300]]]};
 const ring=k=>{const x=TUNES[k];if(!x)return;try{const c=ear(),go=()=>{const z=c.currentTime+.05;for(const[f,a,l,v,to]of x[1]){const o=c.createOscillator(),g=c.createGain();o.type=x[0];o.frequency.setValueAtTime(f,z+a);if(to)o.frequency.exponentialRampToValueAtTime(to,z+a+l);g.gain.setValueAtTime(0,z+a);g.gain.linearRampToValueAtTime(v,z+a+.012);g.gain.exponentialRampToValueAtTime(.0005,z+a+l);o.connect(g).connect(c.destination);o.start(z+a);o.stop(z+a+l+.05)}};c.state=='running'?go():c.resume().then(go).catch(()=>{})}catch{}};
-// browsers allow sound only after a tap, so the first one prepares it when a reminder is set
-addEventListener('pointerup',function f(){if(!events.some(e=>e.rem!=null&&!e.all))return;removeEventListener('pointerup',f);try{ear()}catch{}});
+// browsers allow sound only after a tap, and the iPhone takes it away again whenever the calendar was in the background or the screen was locked:
+// so every tap prepares it anew while a reminder is set, and coming back tries it without one
+const wake=()=>{if(sound||!events.some(e=>e.rem!=null&&!e.all))return;try{ear()}catch{}};
+addEventListener('pointerup',wake);addEventListener('keyup',wake);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&ears&&!sound)ears.suspend().catch(()=>{}).then(wake)});
 const player=v=>v?`<span class="voice"><button type="button" class="say" data-play="${esc(v.id)}" data-s="${+v.s||0}" aria-label="${t('play')}, ${mmss(v.s)}">${ICON(PLAY)}</button><span class="tone" aria-hidden="true">${[...(/^\d{28}$/.test(v.w)?v.w:'3'.repeat(28))].map(h=>`<i style="height:${4+h*2.600}px"></i>`).join('')}</span><span class="secs">${mmss(v.s)}</span></span>`:'';
 const slices=b=>{let o='';for(let i=0;i<b.length;i+=0x6000)o+=btoa(String.fromCharCode(...b.subarray(i,i+0x6000)));return o};
 async function store(at,id,b){let n=0;if(db)for(;n*PART<b.length;n++)await db.doc(`${at}/${id}-${n}`).set({d:slices(b.subarray(n*PART,(n+1)*PART))});return n}
