@@ -498,11 +498,9 @@ aside .foot .fr{margin:0;gap:6px;height:50px}aside .foot .fr>*{height:100%}aside
 /* filter: a quiet round button beside the date; its dots name the chosen frames */
 #filt{position:relative;display:grid;place-items:center;flex:none;width:44px;min-height:44px;height:44px;padding:0;border-radius:50%;background:var(--shade);color:var(--soft);transition:background-color .2s}#filt.on,#filt[aria-expanded=true]{background:var(--pick);color:var(--ink)}
 #filt span{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:3px}#filt i{width:5px;height:5px;border-radius:50%;background:var(--k)}#filt:has(span) svg{translate:0 -3px}
-#sift{position:fixed;z-index:6;display:grid;gap:22px;width:min(336px,100vw - 24px);max-height:calc(100dvh - 16px);overflow:auto;padding:22px 20px 18px;border-radius:26px;background:#fff;box-shadow:0 14px 44px #454b602b,0 0 0 1px var(--line)}#sift[hidden]{display:none}
+#sift{position:fixed;z-index:6;display:grid;gap:14px;width:min(336px,100vw - 24px);max-height:calc(100dvh - 16px);overflow:auto;padding:20px;border-radius:26px;background:#fff;box-shadow:0 14px 44px #454b602b,0 0 0 1px var(--line)}#sift[hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){#sift:not([hidden]){animation:pick .2s cubic-bezier(.2,.7,.3,1)}}
 #sift button{background:none}#sift .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#sift .kinds button{min-height:44px;padding:0 4px;border-radius:15px;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--k) 60%,#fff);color:var(--soft);font-size:15px;font-weight:500}#sift .kinds [aria-pressed=true]{background:color-mix(in srgb,var(--k) 20%,#fff);box-shadow:inset 0 0 0 2.400px var(--k);color:var(--ink);font-weight:700}
-.folk{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 4px}#sift .folk button{display:grid;justify-items:center;gap:8px;width:min(92px,(100% - 8px)/3);min-height:0;padding:0;color:var(--soft)}.folk span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--shade)}.folk .face{width:38px;height:38px;margin:0}.folk b{max-width:88px;font-size:14px;font-weight:500;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.folk [aria-pressed=true] span{background:color-mix(in srgb,var(--c) 45%,#fff);box-shadow:0 0 0 2px #fff,0 0 0 3.500px color-mix(in srgb,var(--c) 80%,#454b60)}.folk [aria-pressed=true] b{color:var(--ink);font-weight:700}
 #sift .every{min-height:44px;font-size:15px;font-weight:600;background:var(--shade);border-radius:15px}#sift .every:disabled{opacity:.5}
 @media(max-width:410px){header .nav>button{width:36px;min-width:36px}header .nav #title{padding:0 18px 0 6px;font-size:16px}header .nav #title::after{right:4px}}
 @media(max-width:350px){header{gap:8px}header .nav>button{width:32px;min-width:32px}header .nav #title{padding:0;font-size:14.500px}header .nav #title:has(small){font-size:14px}header .nav #title small{font-size:11px}header .nav #title::after{display:none}}
@@ -1091,19 +1089,18 @@ addEventListener('keydown',e=>{if(!pick)return;if(e.key=='Escape'){e.preventDefa
   const l=[...$('pick').querySelectorAll('[data-p]')],i=l.indexOf(document.activeElement);if(i<0)return l[0].focus();if(x)return l[i+x]?.focus();
   // up and down go to the nearest one in the next line
   const mid=b=>{const r=b.getBoundingClientRect();return[r.left+r.width/2,r.top]},[cx,cy]=mid(l[i]),far=b=>{const[a,c]=mid(b),d=(c-cy)*y;return d<2?1e9:d*3+Math.abs(a-cx)},to=l.reduce((p,b)=>far(b)<far(p)?b:p);if(far(to)<1e9)to.focus()},true);
-// ---- filter: frames and people, freely combined; nothing chosen in a row means all of it ----
+// ---- filter: by frame, nothing chosen means all; people are chosen with their faces beside the date, both work together ----
 const FUNNEL='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7.500h15M7.500 12h9M10.500 16.500h3" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg>';
-const drawFilt=()=>{const b=$('filt'),ms=members.filter(m=>!off.includes(m.id)),some=members.length&&off.length&&ms.length<members.length,on=only.length||some;b.innerHTML=FUNNEL+(only.length?`<span>${KINDS.filter(k=>only.includes(k)).map(k=>`<i class="k-${k}"></i>`).join('')}</span>`:'');b.classList.toggle('on',!!on);
-  b.title=t('filter');b.ariaLabel=t('filter')+(on?': '+[...only.map(k=>t('kinds')[k]),...(some?ms.map(m=>m.name):[])].join(', '):'');
+const drawFilt=()=>{const b=$('filt'),on=only.length>0;b.innerHTML=FUNNEL+(on?`<span>${KINDS.filter(k=>only.includes(k)).map(k=>`<i class="k-${k}"></i>`).join('')}</span>`:'');b.classList.toggle('on',on);
+  b.title=t('filter');b.ariaLabel=t('filter')+(on?': '+only.map(k=>t('kinds')[k]).join(', '):'');
   if($('sift').hidden)return;const act=document.activeElement?.closest?.('#sift button')?.dataset.f;
-  $('sift').ariaLabel=t('filter');$('sift').innerHTML=`<div class="kinds" role="group" aria-label="${t('kind')}">${KINDS.map(k=>`<button type="button" class="k-${k}" data-f="k ${k}" aria-pressed="${only.includes(k)}">${t('kinds')[k]}</button>`).join('')}</div>${members.length?`<div class="folk" role="group" aria-label="${t('fam')}">${members.map(m=>`<button type="button" data-f="m ${esc(m.id)}" aria-pressed="${!!some&&!off.includes(m.id)}" style="--c:${safe(m.color)}"><span>${face(m)}</span><b>${esc(m.name)}</b></button>`).join('')}</div>`:''}<button type="button" class="every" data-f="all"${on?'':' disabled'}>${t('every')}</button>`;
+  $('sift').ariaLabel=t('filter');$('sift').innerHTML=`<div class="kinds" role="group" aria-label="${t('kind')}">${KINDS.map(k=>`<button type="button" class="k-${k}" data-f="k ${k}" aria-pressed="${only.includes(k)}">${t('kinds')[k]}</button>`).join('')}</div><button type="button" class="every" data-f="all"${on?'':' disabled'}>${t('every')}</button>`;
   if(act)($('sift').querySelector(`[data-f="${CSS.escape(act)}"]:not(:disabled)`)||$('sift').querySelector('button')).focus({preventScroll:true})};
 const shutSift=back=>{if($('sift').hidden)return;$('sift').hidden=true;$('filt').setAttribute('aria-expanded',false);if(back)$('filt').focus({preventScroll:true})};
 $('filt').onclick=()=>{if(!$('sift').hidden)return shutSift();shutPick();const q=$('sift');q.hidden=false;$('filt').setAttribute('aria-expanded',true);drawFilt();const b=$('filt').getBoundingClientRect();q.style.left=Math.max(12,Math.min(innerWidth-q.offsetWidth-12,b.left+b.width/2-q.offsetWidth/2))+'px';q.style.top=Math.max(8,Math.min(innerHeight-q.offsetHeight-8,b.bottom+8))+'px'};
 $('sift').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const[w,...r]=b.dataset.f.split(' '),id=r.join(' ');
-  if(w=='all'){only=[];off=[]}else if(w=='k')only=only.includes(id)?only.filter(x=>x!=id):[...only,id];
-  else{const all=!members.some(m=>off.includes(m.id)),was=all?[]:members.filter(m=>!off.includes(m.id)).map(m=>m.id),is=was.includes(id)?was.filter(x=>x!=id):[...was,id];off=is.length?members.map(m=>m.id).filter(x=>!is.includes(x)):[]}
-  mem('off',off);render()};
+  if(w=='all')only=[];else only=only.includes(id)?only.filter(x=>x!=id):[...only,id];
+  render()};
 addEventListener('pointerdown',e=>{if(!e.target.closest('#sift,#filt'))shutSift()},true);addEventListener('resize',()=>shutSift());
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('sift').hidden){e.preventDefault();shutSift(1)}},true);
 const setView=v=>{shutPick();shutSift();view=v;mem('view',v);render()};
