@@ -683,6 +683,10 @@ aside{grid-template-rows:auto auto;gap:0 12px}aside .page{grid-area:1/1/3/2;min-
 #t-undo{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px 4px 18px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:15px}#t-undo[hidden]{display:none}#t-undo button{background:none;color:inherit;text-decoration:underline;min-height:44px}
 @media(max-width:560px){#tasks{--m:22px}.tr .fs .face+.face{margin-left:-11px}.tk{padding:12px}.tk .ps{gap:2px}}
 @media(max-width:374px){#tf h2{font-size:16px;margin-right:28px}#tf h2 .shut{right:-36px}#tasks{--m:18px;width:calc(100vw - 20px)}.tk .ps button{width:40px;min-height:40px;height:40px}.tk .ps{gap:0}.tk .dt label{padding:0 13px}.tk .dt label svg{display:none}.tk .op{gap:6px}}
+/* list settings: the period stands right beside its dates; with enough room everything is one line, otherwise the rows fill the width */
+.lv{container-type:inline-size}.lf{padding:14px 16px}.lf .wd{gap:6px;padding:0 0 10px}.lf .wd label{max-width:none}.lp{justify-content:flex-start;gap:8px 12px;min-height:38px}.lp select{min-height:38px}.lp .vals{flex:1 1 206px;gap:8px}.lp .v{flex:1;min-height:38px;padding:0 12px;font-variant-numeric:tabular-nums}
+@container(max-width:310px){.lf{padding-inline:12px}.lf .wd{gap:4px}.lf .wd span{font-size:12.500px}}
+@container(min-width:745px){.lf{display:flex;align-items:center;justify-content:space-between;gap:12px}.lf .wd{flex:none;padding:0}.lf .wd label{flex:none;width:44px}.lp{flex-wrap:nowrap}.lp :is(.vals,.v){flex:none}}
 </style>
 </head>
 <body>
@@ -1766,7 +1770,7 @@ $('view').onclick=e=>{if(Date.now()-swiped<400)return;const b=e.target.closest('
   if(!b)return;if('setup'in b.dataset)openConf();else if(b.dataset.go){cur=b.dataset.go;setView('day')}else if(b.dataset.ev){const x=events.find(v=>v.id==b.dataset.ev);if(x){openEdit(x,b.dataset.d);if(e.target.closest('.cnt'))showChat(),$('f-chat').scrollIntoView()}}};
 $('view').addEventListener('change',e=>{const x=e.target;if('lwd'in x.dataset){const l=[...$('view').querySelectorAll('[data-lwd]:checked')].map(y=>+y.dataset.lwd);if(!l.length){x.checked=true;return}lsave({days:l});const k=x.dataset.lwd;render();$('view').querySelector(`[data-lwd="${k}"]`)?.focus({preventScroll:true})}
   else if(x.dataset.l=='span'){const[a,z]=period();lsave(x.value=='own'?{span:'own',from:a,to:z}:{span:x.value});render();$('view').querySelector('[data-l=span]').focus({preventScroll:true})}
-  else if(x.dataset.l&&x.value){lsave(x.dataset.l=='from'?{from:x.value,to:lst.to<x.value?x.value:lst.to}:{to:x.value,from:lst.from>x.value?x.value:lst.from});render()}});
+  else if(x.dataset.l&&x.value){const len=Math.max(0,Math.round((D(lst.to)-D(lst.from))/864e5));lsave(x.dataset.l=='from'?{from:x.value,to:lst.to<x.value?plus(x.value,len):lst.to}:{to:x.value,from:lst.from>x.value?plus(x.value,-len):lst.from});render()}});
 let sx=null,sy;
 $('view').addEventListener('touchstart',e=>{sx=e.touches.length==1?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
 $('view').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)){swiped=Date.now();go(dx<0?1:-1)}},{passive:true});
