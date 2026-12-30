@@ -1,0 +1,1 @@
+window.FC={url:'',key:''}

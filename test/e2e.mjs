@@ -1,0 +1,88 @@
+// two people, two phones, against the local Supabase of test/stack.sh
+import{createRequire}from'node:module';const req=createRequire('/opt/node22/lib/node_modules/'),{chromium}=req('playwright');import{execFileSync}from'node:child_process';import http from'node:http';import crypto from'node:crypto';import fs from'node:fs';
+const ece=createRequire(import.meta.url)('http_ece');
+import{jwt}from'./gate.mjs';
+const sql=s=>execFileSync('docker',['exec','-i','-e','PGPASSWORD=pw','fk-db','psql','-h','localhost','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-qAt'],{input:s}).toString().trim();
+let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':x)};
+const until=async(f,ms=8000)=>{const t=Date.now();for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()-t>ms)return v;await new Promise(r=>setTimeout(r,150))}};
+const S='/tmp/shots/';fs.mkdirSync(S,{recursive:true});
+sql(`delete from auth.users;delete from app.families;insert into app.families(name) values('A'),('B');`);
+const fam=n=>sql(`select id from app.families where name='${n}'`),A=fam('A'),B=fam('B');
+sql(`insert into docs(family,col,id,data) values('${A}','members','anna','{"name":"Anna","color":"#e3dafb","order":1,"pet":"chick"}'),('${A}','members','paul','{"name":"Paul","color":"#cbe6fa","order":2,"pet":"mouse"}'),('${A}','members','mia','{"name":"Mia","color":"#ffecae","order":3,"pet":"bunny"}')`);
+const code=f=>sql(`select app.new_code('${f}','invite',null,true)`);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost']});
+const U='http://localhost:8080/kalender/',phone={viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true,locale:'de-AT'};
+const errs=[];const dev=async(o=phone)=>{const c=await b.newContext(o),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));return p};
+const join=async(p,mail,url)=>{await p.goto(url);await p.fill('#g-mail',mail);await p.fill('#g-pw','geheim-1234');await p.click('#g-go')};
+const pick=async(p,id)=>{await p.click(`[data-iam="${id}"]`,{timeout:15000});await p.waitForSelector('#iam[open]',{state:'hidden'})};
+const a=await dev();await a.goto(U);await a.waitForSelector('#g-mail');await a.waitForTimeout(400);await a.screenshot({path:S+'login.png'});
+const c1=code(A);await a.goto('about:blank');await join(a,'a@x.test',U+'#code=ffff-ffff-ffff');ok('wrong code refused',await until(async()=>/Code/.test(await a.textContent('#g-err'))));
+await a.fill('#g-code',c1.toLowerCase());await a.screenshot({path:S+'join.png'});await a.click('#g-go');await pick(a,'anna');ok('owner joined',true);
+ok('used code refused',(await(await fetch('http://localhost:8000/functions/v1/family',{method:'POST',body:JSON.stringify({do:'join',email:'z@x.test',password:'12345678',code:c1})})).json()).error=='code');
+ok('no leftover user',sql('select count(*) from auth.users')=='1');
+// account window and invitation
+await until(()=>a.evaluate(()=>!document.querySelector('dialog[open]')));if(!await a.isVisible('#acct'))await a.click('#share');await a.click('#a-inv');const link=await(await a.waitForSelector('.link')).textContent();await a.waitForTimeout(300);await a.screenshot({path:S+'account.png'});await a.click('#af .x');
+const p=await dev();await join(p,'b@x.test',link);await pick(p,'paul');ok('second person joined by link',true);
+await p.waitForTimeout(500);if(await p.isVisible('#acct'))await p.click('#af .x');
+// an entry arrives on the other phone
+const day=await a.evaluate(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+await a.click('#add');await a.fill('#f-title','Zahnarzt');await a.click('#ef .picks label:nth-child(1)');await a.click('#ef .acts .main');
+const t0=Date.now();ok('entry arrives live',await until(()=>p.evaluate(()=>document.querySelector('#view').textContent.includes('Zahnarzt'))));console.log('     after',Date.now()-t0,'ms');
+await a.waitForTimeout(500);await a.screenshot({path:S+'week.png'});
+// private message
+await a.click('[data-msg=paul]');await a.fill('#m-txt','Bringst du Brot mit?');await a.click('#m-comp [data-tool=send]');
+ok('private message pops up',await until(async()=>(await p.textContent('#pf')).includes('Brot')));await p.waitForTimeout(500);await p.screenshot({path:S+'message.png'});
+await until(()=>a.evaluate(()=>document.querySelector('#m-log')?.textContent.includes('Brot')));
+ok('message is unreadable in the database',!sql(`select data::text from docs where col like 'mail/%/box'`).match(/Brot|_push/));
+ok('notification queued for the recipient only',sql(`select count(*)||kind||(data->>'from') from app.outbox where kind='msg' group by kind,data`)=='1msgAnna',sql('select * from app.outbox'));
+// timed message, then deleted before it is due
+const uA=sql(`select id from auth.users where email='a@x.test'`),uB=sql(`select id from auth.users where email='b@x.test'`);
+const as=async(who,path,o={})=>{const r=await fetch('http://localhost:8000/rest/v1/'+path,{...o,headers:{apikey:jwt('anon'),authorization:'Bearer '+who,'content-type':'application/json',prefer:'return=representation,resolution=merge-duplicates',...o.headers}});return{s:r.status,b:await r.json().catch(()=>null)}};
+const login=async m=>(await(await fetch('http://localhost:8000/auth/v1/token?grant_type=password',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:m,password:'geheim-1234'})})).json()).access_token;
+const tA=await login('a@x.test'),tB=await login('b@x.test');
+const up=(who,d)=>as(who,'docs?on_conflict=family,col,id',{method:'POST',body:JSON.stringify(d)});
+let r=await up(tA,{col:`mail/${uA}/box`,id:'late',data:{at:1,c:[],_push:{to:[uB],due:Date.now()+36e5}}});ok('timed message saved',r.s<300,JSON.stringify(r));
+ok('timed notification waits',sql(`select count(*) from app.outbox where ref='msg:late' and sent is null and due>now()+interval '50 minutes'`)=='1');
+await up(tA,{col:`mail/${uA}/box`,id:'late',data:null});ok('and is cancelled with the message',sql(`select count(*) from app.outbox where ref='msg:late'`)=='0');
+// who may do what
+await join(await dev(),'c@x.test',U+'#code='+code(B));await until(()=>sql(`select count(*) from app.logins`)=='3');const tC=await login('c@x.test');
+ok('other family sees nothing',(await as(tC,'docs?select=id')).b.length==0&&(await as(tC,'pulse?select=col')).b.filter(x=>x.col=='events').length==0);
+r=await up(tC,{family:A,col:'events',id:'x',data:{title:'hack'}});ok('other family cannot write',r.s>=400,r.s);
+ok('private key of others hidden',(await as(tB,`docs?col=eq.data/users/${uA}`)).b.length==0&&(await as(tA,`docs?col=eq.data/users/${uA}`)).b.length>0);
+for(const[n,d]of[['mail in someone else\'s name',{col:`mail/${uA}/box`,id:'f',data:{}}],['someone else\'s person link',{col:'people',id:uA,data:{member:'x'}}],['someone else\'s private folder',{col:`data/users/${uA}`,id:'key',data:{}}],['unknown folder',{col:'foo',id:'a',data:{}}]]){r=await up(tB,d);ok('refused: '+n,r.s>=400,r.s)}
+ok('without login nothing',(await as(jwt('anon'),'docs?select=id')).s>=400);
+for(const f of['srv_push','srv_vapid','srv_code','srv_take','srv_gone'])ok('server-only: '+f,(await as(tA,'rpc/'+f,{method:'POST',body:f=='srv_vapid'?'{}':f=='srv_push'?'{"secret":"x"}':f=='srv_take'?`{"c":"x","u":"${uA}"}`:f=='srv_gone'?'{"endpoint":"x"}':'{"c":"x"}'})).s>=400);
+ok('only the owner invites',(await as(tB,'rpc/make_code',{method:'POST',body:'{}'})).s>=400);
+ok('app schema not reachable',(await as(tA,'logins?select=*',{headers:{'accept-profile':'app'}})).s>=400);
+ok('push address must be a real push service',(await as(tA,'rpc/save_push',{method:'POST',body:JSON.stringify({endpoint:'https://evil.test/',p256dh:'a',auth:'b',lang:'de',shared:false})})).s>=400);
+ok('Apple push address accepted',(await as(tA,'rpc/save_push',{method:'POST',body:JSON.stringify({endpoint:'https://web.push.apple.com/abc',p256dh:'a',auth:'b',lang:'de',shared:false})})).s<300);
+sql(`delete from app.subs`);
+// a pretend push service that decrypts like a phone does
+const ec=crypto.createECDH('prime256v1'),pub=ec.generateKeys(),au=crypto.randomBytes(16),got=[];
+const ps=http.createServer((q,s)=>{const l=[];q.on('data',x=>l.push(x));q.on('end',()=>{try{const[,t,k]=/t=(.+), k=(.+)/.exec(q.headers.authorization),[h,y,g]=t.split('.'),kb=Buffer.from(k,'base64url');
+  const key=crypto.createPublicKey({key:{kty:'EC',crv:'P-256',x:kb.subarray(1,33).toString('base64url'),y:kb.subarray(33).toString('base64url')},format:'jwk'});
+  got.push({...JSON.parse(ece.decrypt(Buffer.concat(l),{version:'aes128gcm',privateKey:ec,authSecret:au.toString('base64url')})),signed:crypto.verify('sha256',Buffer.from(h+'.'+y),{key,dsaEncoding:'ieee-p1363'},Buffer.from(g,'base64url')),aud:JSON.parse(Buffer.from(y,'base64url')).aud})}catch(e){got.push({e:e.message})}s.writeHead(q.url=='/gone'?410:201).end()})}).listen(8099);
+const phoneSub=(u,path)=>sql(`insert into app.subs values('http://localhost:8099/${path}','${u}','${pub.toString('base64url')}','${au.toString('base64url')}','de',false)`);
+phoneSub(uB,'b');phoneSub(uA,'gone');
+await up(tA,{col:`mail/${uA}/box`,id:'m2',data:{at:1,c:[],_push:{to:[uB]}}});
+await until(()=>got.length);ok('notification reaches the phone, signed and encrypted',got[0]?.title=='Anna'&&got[0].signed&&got[0].aud=='http://localhost:8099',JSON.stringify(got));console.log('    ',got[0]?.title,'·',got[0]?.body);
+got.length=0;await up(tA,{col:'notes',id:'n1',data:{from:'anna',ev:sql(`select id from docs where col='events' limit 1`),m:['paul'],body:'@Paul',at:1}});await until(()=>got.length);ok('mention in a note notifies',got[0]?.title=='Zahnarzt',JSON.stringify(got));
+// reminders
+const hm=m=>sql(`select to_char(now() at time zone 'Europe/Vienna'+interval '${m} minutes','YYYY-MM-DD HH24:MI')`).split(' ');
+const[d1,h1]=hm(30),ev=(id,x)=>sql(`insert into docs(family,col,id,data) values('${A}','events','${id}','${JSON.stringify({repeat:'none',all:false,end:'23:59',date:d1,start:h1,rem:30,...x})}')`);
+got.length=0;ev('r1',{title:'Fußball',who:['paul']});ev('r2',{title:'Bad',who:['paul'],date:'2026-99-99'});ev('r3',{title:'Skip',who:['paul'],repeat:'daily',skip:[d1]});ev('r4',{title:'Nur Anna',who:['anna']});ev('r5',{title:'Mia turnen',who:['mia']});ev('r6',{title:'Später',who:['paul'],rem:10});
+sql('select app.tick()');sql('select app.tick()');await until(()=>got.filter(x=>x.title=='Fußball').length&&got.filter(x=>x.title=='Mia turnen').length>1);await new Promise(r=>setTimeout(r,1500));
+ok('reminder once, for the right people',/^Fußball,(Mia turnen,){1,2}Nur Anna$/.test(got.map(x=>x.title).sort().join()),JSON.stringify(got.map(x=>x.title)));console.log('    ',got[0]?.title,'·',got[0]?.body);
+ok('phone that is gone is forgotten',await until(()=>sql(`select count(*) from app.subs where endpoint like '%gone'`)=='0'));
+ok('minute timer is running',await until(()=>+sql(`select count(*) from cron.job_run_details where status='succeeded'`)>0,65000));
+ps.close();
+// new password by code
+r=await as(tA,'rpc/make_code',{method:'POST',body:JSON.stringify({who:uB})});const q=await(await fetch('http://localhost:8000/functions/v1/family',{method:'POST',body:JSON.stringify({do:'join',email:'b@x.test',password:'neues-pass-1',code:r.b})})).json();
+ok('new password by code',q.ok&&!await login('b@x.test'));
+// reopen without a connection
+await until(()=>a.evaluate(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready));await a.waitForTimeout(800);await a.reload();await a.waitForTimeout(1500);await a.context().setOffline(true);await a.reload();
+ok('opens and shows entries offline',await until(()=>a.evaluate(()=>document.querySelector('#view').textContent.includes('Zahnarzt')&&!document.querySelector('#gate[open]'))));await a.context().setOffline(false);
+// tablet
+const w=await dev({viewport:{width:1180,height:820},locale:'de-AT'});await w.goto(U);await w.fill('#g-mail','a@x.test');await w.fill('#g-pw','geheim-1234');await w.click('#g-go');ok('second device signs in',await until(()=>w.evaluate(()=>document.querySelector('#view').textContent.includes('Zahnarzt'))));await w.waitForTimeout(2500);if(await w.isVisible('#acct'))await w.click('#af .x');await w.waitForTimeout(400);await w.screenshot({path:S+'tablet.png'});
+await w.click('#share');await w.waitForSelector('#a-inv');await w.click('#a-out');ok('sign out returns to login',await until(()=>w.isVisible('#g-mail')));
+console.log('page errors:',[...new Set(errs)].slice(0,8));console.log(bad?bad+' FAILED':'all passed');await b.close();process.exit(bad?1:0);

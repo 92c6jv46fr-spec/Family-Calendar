@@ -1,0 +1,140 @@
+// Login, data, notifications. The calendar page itself stays as it is and gets its data through window.claude.use(...).
+(()=>{
+const C=window.FC||{},root=document.currentScript.src.replace(/app\.js.*/,''),iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const get=k=>{try{return JSON.parse(localStorage.getItem('fc-'+k))}catch{return null}},put=(k,v)=>{try{v===undefined?localStorage.removeItem('fc-'+k):localStorage.setItem('fc-'+k,JSON.stringify(v))}catch{}};
+if(!get('lang'))put('lang',/^de/i.test(navigator.language)?'de':'en');
+const W={de:{hi:'Schön, dass du da bist',mail:'E-Mail',pw:'Passwort',newpw:'Passwort wählen (mindestens 8 Zeichen)',code:'Einladungscode',go:'Anmelden',join:'Mitmachen',tojoin:'Ich habe einen Code',tologin:'Ich habe schon ein Konto',
+bad:'E-Mail oder Passwort stimmt nicht.',net:'Keine Verbindung. Bitte versuche es noch einmal.',e:{short:'Das Passwort braucht mindestens 8 Zeichen.',code:'Dieser Code gilt nicht oder wurde schon benutzt.',exists:'Mit dieser E-Mail gibt es schon ein Konto. Melde dich damit an.',weak:'Bitte wähle ein anderes Passwort.',email:'Diese E-Mail passt nicht.',nofam:'Dieses Konto gehört noch zu keiner Familie.'},
+acct:'Konto',me:'Angemeldet als',push:'Mitteilungen',pushtip:'Bei Nachrichten und Erinnerungen, auch wenn der Kalender geschlossen ist',pno:'Mitteilungen sind für diese App ausgeschaltet. Du kannst sie in den Einstellungen deines Geräts wieder erlauben.',phome:'Mitteilungen gehen auf iPhone und iPad erst, wenn der Kalender auf dem Home-Bildschirm liegt.',pfail:'Das hat nicht geklappt. Bitte versuche es noch einmal.',
+invite:'Jemanden einladen',forgot:'Neues Passwort für',out:'Abmelden',link:'Dieser Link gilt 7 Tage und für eine Person.',rlink:'Dieser Link gilt 24 Stunden. Damit wählt die Person ein neues Passwort.',share:'Link teilen',copied:'Link kopiert',close:'Schließen',
+home:'Auf den Home-Bildschirm',home1:'Tippe in Safari auf „Teilen“',home2:'Wähle „Zum Home-Bildschirm“',home3:'Öffne den Kalender dort und melde dich einmal an',homego:'Später',itext:'Komm in unseren Familienkalender:'},
+en:{hi:'Good to see you',mail:'Email',pw:'Password',newpw:'Choose a password (at least 8 characters)',code:'Invitation code',go:'Sign in',join:'Join',tojoin:'I have a code',tologin:'I already have an account',
+bad:'Email or password is not right.',net:'No connection. Please try again.',e:{short:'The password needs at least 8 characters.',code:'This code is not valid or has been used.',exists:'There is already an account with this email. Please sign in.',weak:'Please choose a different password.',email:'This email does not fit.',nofam:'This account does not belong to a family yet.'},
+acct:'Account',me:'Signed in as',push:'Notifications',pushtip:'For messages and reminders, even when the calendar is closed',pno:'Notifications are turned off for this app. You can allow them again in your device settings.',phome:'On iPhone and iPad, notifications work once the calendar is on the Home Screen.',pfail:'That did not work. Please try again.',
+invite:'Invite someone',forgot:'New password for',out:'Sign out',link:'This link is valid for 7 days and for one person.',rlink:'This link is valid for 24 hours. It lets the person choose a new password.',share:'Share link',copied:'Link copied',close:'Close',
+home:'Add to Home Screen',home1:'Tap “Share” in Safari',home2:'Choose “Add to Home Screen”',home3:'Open the calendar there and sign in once',homego:'Later',itext:'Join our family calendar:'}};
+const w=k=>(W[get('lang')]||W.de)[k],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),$=i=>document.getElementById(i);
+const sb=supabase.createClient(C.url,C.key,{auth:{storageKey:'fc-login',detectSessionInUrl:false}});
+const server=async b=>{const r=await fetch(C.url+'/functions/v1/family',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.key},body:JSON.stringify(b)});return r.json()};
+
+// ---- copy of the data on this device, so the calendar opens at once and can be read without a connection ----
+let uid=null,idb=null;
+const box=()=>idb??=new Promise((ok,no)=>{const r=indexedDB.open('fc',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const cache=async(mode,f)=>{try{const s=(await box()).transaction('c',mode).objectStore('c');return await new Promise((ok,no)=>{const r=f(s);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch{return null}};
+
+// ---- one folder of documents: asks only for what changed since last time ----
+const cols={};
+const fail=e=>{throw{code:'unavailable',message:e?.message||''}};
+function folder(name){return cols[name]??=(()=>{
+  const c={name,rows:new Map,rev:0,fresh:false,subs:new Set,again:false,busy:null};
+  const snap=cached=>{const docs=[...c.rows].sort((a,b)=>a[0]<b[0]?-1:1).map(([id,data])=>({id,exists:true,data:()=>data,metadata:{fromCache:cached,hasPendingWrites:false}}));return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:cached,hasPendingWrites:false}}};
+  c.tell=()=>{for(const f of c.subs)f(snap(!c.fresh))};
+  c.apply=l=>{for(const d of l){d.data?c.rows.set(d.id,d.data):c.rows.delete(d.id)}};
+  c.save=()=>cache('readwrite',s=>s.put({rows:[...c.rows],rev:c.rev},uid+'/'+name));
+  c.load=(async()=>{const x=await cache('readonly',s=>s.get(uid+'/'+name));if(x&&!c.fresh){c.rows=new Map(x.rows);c.rev=x.rev;if(c.rows.size)c.tell()}})();
+  c.pull=()=>{if(c.busy){c.again=true;return c.busy}return c.busy=(async()=>{await c.load;let news=!c.fresh;
+    do{c.again=false;for(;;){const{data,error}=await sb.from('docs').select('id,data,rev').eq('col',name).gt('rev',c.rev).order('rev').limit(500);if(error)throw error;
+      if(data.length){c.apply(data);c.rev=data.at(-1).rev;news=true}if(data.length<500)break}}while(c.again);
+    c.fresh=true;if(news){c.tell();c.save()}})().catch(e=>{console.warn('pull',name,e?.message)}).finally(()=>{c.busy=null})};
+  return c})()}
+const watched=()=>Object.values(cols).filter(c=>c.subs.size);
+// compares the numbers of all folders and fetches those that moved on
+let syncing=null;
+const sync=()=>syncing??=(async()=>{const{data}=await sb.from('pulse').select('col,rev');if(!data)return;const r=Object.fromEntries(data.map(x=>[x.col,x.rev]));await Promise.all(watched().filter(c=>!c.fresh||(r[c.name]||0)>c.rev).map(c=>c.pull()))})().catch(()=>{}).finally(()=>{syncing=null});
+const split=p=>{const i=p.lastIndexOf('/');return[p.slice(0,i),p.slice(i+1)]};
+async function write(p,data){const[col,id]=split(p),{error}=await sb.from('docs').upsert({col,id,data},{onConflict:'family,col,id'});if(error)fail(error);
+  const c=cols[col];if(c?.subs.size)c.pull()}
+const db={
+  doc:p=>({set:d=>write(p,d),delete:()=>write(p,null),
+    get:async()=>{const[col,id]=split(p),{data,error}=await sb.from('docs').select('data').eq('col',col).eq('id',id).maybeSingle();if(error)fail(error);return{id,exists:!!data?.data,data:()=>data?.data??undefined}}}),
+  collection:p=>({onSnapshot(f){const c=folder(p);c.subs.add(f);if(c.fresh||c.rows.size)queueMicrotask(()=>c.subs.has(f)&&c.tell());c.pull();return()=>c.subs.delete(f)}})};
+function live(){
+  sb.channel('family').on('postgres_changes',{event:'*',schema:'public',table:'pulse'},x=>{const c=cols[x.new?.col];if(c?.subs.size&&x.new.rev>c.rev)c.pull()}).subscribe(s=>{if(s=='SUBSCRIBED')sync()});
+  const back=()=>{if(document.visibilityState=='visible'){sync();renew()}};
+  document.addEventListener('visibilitychange',back);addEventListener('online',back);addEventListener('pageshow',back);setInterval(back,45e3)}
+
+// ---- a new version of the calendar is taken over as soon as nobody is in the middle of something ----
+let reg=null,looked=Date.now();
+const calm=()=>!document.querySelector('dialog[open]')&&!document.activeElement?.matches?.('input,textarea');
+const renew=()=>{if(reg&&Date.now()-looked>9e5){looked=Date.now();reg.update().catch(()=>{})}};
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;reg=null;
+  navigator.serviceWorker.register(root+'sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{});
+  let due=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)due=true;go()});const go=()=>{if(due&&calm()){due=false;location.reload()}};setInterval(go,5e3)}
+
+// ---- notifications ----
+const canPush=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const sub=async()=>canPush()?(await(await navigator.serviceWorker.ready).pushManager.getSubscription()):null;
+let told='';
+async function savePush(s){const j=s.toJSON(),a={endpoint:s.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,lang:get('lang'),shared:!!get('shared')},k=JSON.stringify(a);if(k==told)return;const{error}=await sb.rpc('save_push',a);if(error)throw error;told=k}
+async function pushOn(){
+  if(await Notification.requestPermission()!='granted')return'pno';
+  try{const{key}=await server({do:'key'}),m=(await navigator.serviceWorker.ready).pushManager;let s=await m.getSubscription();
+    if(s&&s.options?.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey)))!=btoa(String.fromCharCode(...bytes(key)))){await s.unsubscribe();s=null}
+    s??=await m.subscribe({userVisibleOnly:true,applicationServerKey:bytes(key)});await savePush(s);put('push',true);return''}catch(e){console.warn('push',e);return'pfail'}}
+async function pushOff(){const s=await sub().catch(()=>null);put('push',false);told='';if(s){await sb.rpc('drop_push',{endpoint:s.endpoint});await s.unsubscribe().catch(()=>{})}}
+// keeps language and "shared device" up to date, and renews a subscription the device has dropped
+const pushKeep=async()=>{if(!uid||!get('push')||!canPush()||Notification.permission!='granted')return;try{const s=await sub();s?await savePush(s):await pushOn()}catch{}};
+
+// ---- login window ----
+let entered;const inside=new Promise(ok=>entered=ok);
+const LOGO=()=>`<img src="${root}icon-192.png" width="84" height="84" alt="">`;
+const invited=()=>(/[#&]code=([0-9A-Fa-f-]+)/.exec(location.hash)||[])[1]||'';
+function gate(mode,note){
+  const g=$('gate'),join=mode=='join',keep=$('g-mail')?.value||'';
+  g.innerHTML=`<form method="dialog" id="gf">${LOGO()}<h2>${w('hi')}</h2>
+<label><span>${w('mail')}</span><input id="g-mail" type="email" autocomplete="username" autocapitalize="none" required value="${esc(keep)}"></label>
+<label><span>${w(join?'newpw':'pw')}</span><input id="g-pw" type="password" autocomplete="${join?'new':'current'}-password" required${join?' minlength="8"':''}></label>
+${join?`<label><span>${w('code')}</span><input id="g-code" autocomplete="off" autocapitalize="characters" required value="${esc(invited())}"></label>`:''}
+<p class="err" id="g-err" role="alert"${note?'':' hidden'}>${esc(note||'')}</p>
+<button class="main" id="g-go">${w(join?'join':'go')}</button><button type="button" class="plain" id="g-alt">${w(join?'tologin':'tojoin')}</button></form>`;
+  $('g-alt').onclick=()=>gate(join?'login':'join');
+  $('gf').onsubmit=async e=>{e.preventDefault();const say=x=>{$('g-err').textContent=x;$('g-err').hidden=!x},b=$('g-go'),email=$('g-mail').value.trim(),password=$('g-pw').value;say('');b.disabled=true;
+    try{if(join){const r=await server({do:'join',email,password,code:$('g-code').value});if(r.error){say(w('e')[r.error]||w('net'));return}history.replaceState(null,'',location.pathname)}
+      const{error}=await sb.auth.signInWithPassword({email,password});if(error){say(w(error.status==400?'bad':'net'));return}
+      await enter()}catch{say(w('net'))}finally{if(b.isConnected)b.disabled=false}};
+  if(!g.open)g.showModal();if(matchMedia('(hover:hover)').matches)$('g-mail').focus()}
+async function enter(){
+  const{data:{session}}=await sb.auth.getSession();if(!session)return gate(invited()?'join':'login');
+  if(!get('in')){const{data,error}=await sb.rpc('family_info');if(error)return gate('login',w('net'));if(!data){await sb.auth.signOut({scope:'local'});return gate('login',w('e').nofam)}put('in',session.user.id)}
+  uid=session.user.id;if($('gate').open)$('gate').close();
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev=='SIGNED_OUT'||(s&&s.user.id!=uid)){put('in');location.reload()}});
+  live();entered(true);welcome()}
+async function leave(){await pushOff().catch(()=>{});await cache('readwrite',s=>s.clear());for(const k of['in','push','asked'])put(k);await sb.auth.signOut({scope:'local'});location.reload()}
+
+// ---- the first visit: who are you, home screen, notifications ----
+async function welcome(){
+  for(let i=0;i<40&&!(window.fc?.ready()&&cols.people?.fresh&&cols.members?.fresh);i++)await new Promise(r=>setTimeout(r,500));
+  pushKeep();if(!window.fc||get('shared'))return;
+  if(!fc.me()&&cols.members?.rows.size&&calm())await fc.ask();
+  if(iOS&&!alone&&!get('homeseen')){put('homeseen',true);return homeTip()}
+  if(canPush()&&get('push')==null&&!get('asked')&&Notification.permission=='default'&&(alone||!iOS)){put('asked',true);openAcct()}}
+const X='<button class="x" aria-label="'+'%'+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button>',top=h=>`<h2>${h}${X.replace('%',w('close'))}</h2>`;
+const sheet=h=>{const d=$('acct');$('af').innerHTML=h;if(!d.open&&!document.querySelector('dialog[open]'))d.showModal()};
+const SHARE='<svg class="sh" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.500V3M6.700 6L10 2.800 13.300 6M4 10.500v4.300q0 1.900 1.900 1.900h8.200q1.900 0 1.900-1.900v-4.300" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const homeTip=()=>sheet(`${top(w('home'))}<ol class="steps"><li>${w('home1')} ${SHARE}</li><li>${w('home2')}</li><li>${w('home3')}</li></ol><div class="acts"><button class="main">${w('homego')}</button></div>`);
+async function openAcct(){
+  const{data:{session}}=await sb.auth.getSession(),on=!!get('push')&&canPush()&&Notification.permission=='granted'&&!!await sub().catch(()=>null);
+  sheet(`${top(w('acct'))}<div class="rows"><div class="row"><span>${w('me')}<small>${esc(session?.user.email)}</small></span></div>
+<label class="row check"><span>${w('push')}<small id="a-tip">${w(!canPush()&&iOS&&!alone?'phome':'pushtip')}</small></span><input type="checkbox" id="a-push"${on?' checked':''}${canPush()?'':' disabled'}></label></div><div id="a-own"></div>
+<div class="acts quiets"><button type="button" class="quiet" id="a-out">${w('out')}</button></div>`);
+  $('a-push').onchange=async e=>{const b=e.target;b.disabled=true;let r='';if(b.checked){r=await pushOn();if(r)b.checked=false}else await pushOff();b.disabled=false;if($('a-tip'))$('a-tip').textContent=w(r||'pushtip')};
+  $('a-out').onclick=leave;
+  const{data}=await sb.rpc('family_info');if(!data?.owner||!$('a-own'))return;
+  $('a-own').innerHTML=`<div class="rows"><button type="button" class="row" id="a-inv"><span>${w('invite')}</span><span class="val">${SHARE}</span></button><label class="row">${w('forgot')}<select id="a-re"><option value="">–</option>${data.logins.map(x=>`<option value="${esc(x.id)}">${esc(x.email)}</option>`).join('')}</select></label></div><div id="a-link"></div>`;
+  const link=async who=>{const{data:c,error}=await sb.rpc('make_code',who?{who}:{});if(error){$('a-link').innerHTML=`<p class="hint">${w('net')}</p>`;return}
+    const url=location.origin+location.pathname+'#code='+c.replace(/(.{4})(?=.)/g,'$1-');
+    $('a-link').innerHTML=`<p class="link">${esc(url)}</p><p class="hint">${w(who?'rlink':'link')}</p><div class="acts"><button type="button" class="main" id="a-go">${w('share')}</button></div>`;
+    $('a-go').onclick=async()=>{if(navigator.share)try{await navigator.share({text:who?'':w('itext'),url});return}catch(e){if(e.name=='AbortError')return}try{await navigator.clipboard.writeText(url);$('a-go').textContent=w('copied')}catch{}}};
+  $('a-inv').onclick=()=>link();$('a-re').onchange=e=>{if(e.target.value)link(e.target.value)}}
+
+window.claude={use:async n=>{await inside;return n=='db'?db:n=='user'?{id:async()=>uid}:null}};
+document.addEventListener('DOMContentLoaded',()=>{
+  document.body.insertAdjacentHTML('beforeend','<dialog id="gate"></dialog><dialog id="acct"><form id="af" method="dialog"></form></dialog>');
+  $('gate').oncancel=e=>e.preventDefault();$('gate').addEventListener('close',()=>{if(!uid)gate('login')});$('share').onclick=openAcct;
+  // "shared device" and language are set in the calendar's own settings
+  document.addEventListener('change',e=>{if(e.target.id=='sharedev'||e.target.id=='lang')setTimeout(pushKeep,300)});
+  $('acct').addEventListener('close',()=>{$('af').innerHTML=''});
+  enter().catch(()=>gate('login',w('net')))});
+})();
