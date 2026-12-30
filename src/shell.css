@@ -16,3 +16,5 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}body{
 #acct .main{flex:1}
 @media(max-width:560px){#acct{--m:26px}}
 #acct .quiets{justify-content:center;margin-top:-6px}#af .rows .row{white-space:nowrap}#af .row small{white-space:normal}
+/* on the Home Screen the iPhone softens what lies right below its clock: keep names and date clear of it */
+@media(display-mode:standalone) and (max-width:899px) and (orientation:portrait){aside{padding-top:34px}}
