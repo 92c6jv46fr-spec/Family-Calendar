@@ -549,18 +549,20 @@ header .nav #title{display:flex;justify-content:center;align-items:center;gap:9p
 @media(prefers-reduced-motion:no-preference){
 #champ svg{animation:seen 1.2s ease both}
 #champ :is(g,path){transform-box:view-box}
-#champ :is(.pr,.cu,[data-k=head],[data-k=eyes],.hy,.sp){animation:0s cubic-bezier(.45,.05,.35,1) var(--o,0s) infinite both}
+#champ :is(.pr,.cu,.tl,[data-k=head],[data-k=eyes],.hy,.sp){animation:0s cubic-bezier(.45,.05,.35,1) var(--o,0s) infinite both}
 #champ .pr{animation-name:proud;animation-duration:4.600s;transform-origin:30px 66px}
 #champ [data-k=head]{animation-name:chin;animation-duration:17s;transform-origin:30px 46px}
-#champ [data-k=eyes]{animation-name:eyes;animation-duration:17s}#champ .hy{animation-name:happy;animation-duration:17s}
+#champ .tl{animation-name:wag;animation-duration:5.700s;transform-origin:24px 61px}
+#champ [data-k=eyes]{animation-name:eyes;animation-duration:17s;transform-origin:30px var(--ey,36.300px)}#champ .hy{animation-name:happy;animation-duration:17s}
 #champ .cu{animation-name:cheer;animation-duration:17s;transform-origin:39px 49px}#champ .cu.wv{animation-name:hello}
 #champ .sp{animation-name:spark;animation-duration:17s;transform-origin:var(--h)}}
-@keyframes proud{0%,100%{transform:none}45%,52%{transform:scale(1.006,1.014)}}
-@keyframes chin{0%,26%{transform:none}31%,50%{transform:translateY(-.7px) rotate(-4deg)}56%,78%{transform:none}82%,90%{transform:rotate(3deg)}95%,100%{transform:none}}
-@keyframes eyes{0%,13%,14.400%,29.900%{opacity:1}13.700%{opacity:0}30%,52%{opacity:0}52.100%,74%,75.400%,100%{opacity:1}74.700%{opacity:0}}
-@keyframes happy{0%,29.900%{opacity:0}30%,52%{opacity:1}52.100%,100%{opacity:0}}
-@keyframes cheer{0%,28%{transform:none}34%,48%{transform:rotate(-13deg) translateY(-.6px)}56%,100%{transform:none}}
-@keyframes hello{0%,29%{transform:none}32%{transform:rotate(-12deg)}35.500%{transform:rotate(7deg)}39%{transform:rotate(-11deg)}42.500%{transform:rotate(6deg)}47%,100%{transform:none}}
+@keyframes proud{0%,100%{transform:none}45%,52%{transform:scale(1.004,1.016)}}
+@keyframes wag{0%,100%{transform:rotate(-2.500deg)}48%,54%{transform:rotate(3.500deg)}}
+@keyframes chin{0%,24%{transform:none}32%,48%{transform:rotate(-2.600deg)}58%,74%{transform:none}82%,89%{transform:rotate(2deg)}98%,100%{transform:none}}
+@keyframes eyes{0%,12.600%,14.600%,29.200%{opacity:1;transform:none}13.500%,30.200%{opacity:1;transform:scaleY(.2)}30.210%,51.800%{opacity:0;transform:scaleY(.2)}51.810%{opacity:1;transform:scaleY(.2)}52.800%,73.800%,75.800%,100%{opacity:1;transform:none}74.700%{opacity:1;transform:scaleY(.2)}}
+@keyframes happy{0%,30.200%{opacity:0}30.210%,51.800%{opacity:1}51.810%,100%{opacity:0}}
+@keyframes cheer{0%,27%{transform:none}35%,47%{transform:rotate(-6deg)}57%,100%{transform:none}}
+@keyframes hello{0%,28%{transform:none}32%{transform:rotate(-11deg)}36%{transform:rotate(4deg)}40%{transform:rotate(-10deg)}44%{transform:rotate(3deg)}50%,100%{transform:none}}
 @keyframes spark{0%,33%{opacity:0;transform:scale(.3)}38%{opacity:.9;transform:none}46%,100%{opacity:0;transform:scale(.6)}}
 @keyframes fall{from{transform:translateY(-8cqh)}to{transform:translateY(108cqh)}}@keyframes rise{from{transform:translateY(105cqh)}to{transform:translateY(-8cqh)}}
 @keyframes waft{0%,100%{transform:translateX(-9px) rotate(-14deg)}50%{transform:translateX(11px) rotate(38deg)}}
@@ -1056,7 +1058,7 @@ const ground=()=>{const box=$('sky'),q=box.getBoundingClientRect(),k=q.width/270
   // without the game the branch with the bird hangs in the middle of the free space, and gets smaller when that is low
   const u=free/k;box.classList.toggle('flat',narrow.matches||u<66);box.style.setProperty('--size',Math.min(1,Math.max(.68,(u-10)/110)).toFixed(2));box.style.setProperty('--mid',((end-top)/k/2+(u>150?103:107)-119).toFixed(1)+'px');
   const c=$('champ');c.hidden=none;c.style.setProperty('--up',Math.round(q.height-foot-2)+'px');c.style.setProperty('--tall',Math.round(Math.min(many>2?88:112,free-26))+'px')};
-new ResizeObserver(()=>landed&&ground()).observe($('sky'));
+new ResizeObserver(()=>landed&&document.querySelector('aside .foot')&&ground()).observe($('sky'));
 // ---- stars: who is the busiest? every appointment of this month counts, a repeating one each time it takes place; several days in a row are one; equal stars share a place.
 // a new month starts at zero, and whoever won a month keeps a small crown for it ----
 const CROWN='<svg class="crown" viewBox="0 0 20 15" aria-hidden="true"><path d="M3 12.500L1.800 4.800l4.400 3L10 2l3.800 5.800 4.400-3L17 12.500q-7 1.700-14 0z" fill="#ffe08a" stroke="#8b8791" stroke-width="1.300" stroke-linejoin="round"/><g fill="#f8b9bd"><circle cx="6.500" cy="10.500" r=".9"/><circle cx="10" cy="10.800" r=".9"/><circle cx="13.500" cy="10.500" r=".9"/></g></svg>';
@@ -1087,8 +1089,8 @@ const slide=was=>{if(still())return;for(const x of $('who').children){const d=wa
 const HEADTOP={sheep:19.6,frog:23.4,penguin:22.8,lion:20.8},CUP='<path d="M-3.300-6.500q-2.700-.3-2.500 1.700.3 2 3.100 2.100M3.300-6.500q2.700-.3 2.500 1.700-.3 2-3.100 2.100" fill="none"/><path d="M-3.600-7.800h7.200q.2 6.400-3.600 6.900-3.800-.5-3.600-6.900z" fill="#ffe08a"/><path d="M0-.900V1" stroke-width="1.800"/><path d="M-2.300 1h4.600v1.500h-4.600z" fill="#f3e2c8"/><path d="M-1.900-6.200q0 2.600.9 3.700" stroke="#fff" fill="none" stroke-width=".9"/>';
 const champion=(m,i,n)=>{const c=skin(m),k=pet(m),N=MORE[k],[ex,ey]=N?.eye?[11.42+N.eye[0]*.774,12.73+N.eye[1]*.774]:[24.2,36.3],arc=x=>`M${x-2} ${ey+.9}q2-2.700 4 0`,pose=(n+i)%3,
   crown=`<g transform="translate(30 ${HEADTOP[k]||23.2}) rotate(-6) scale(.66) translate(-10 -13.400)">${CROWN.replace(/<svg[^>]*>|<\/svg>/g,'')}</g>`,
-  hip=arm(c,'M20.900 49.500Q12.800 53 20.300 58'),up=pose==1?`<g class="cu">${spot(51,42.800,14,CUP)}${arm(c,'M39.100 49.500Q46.500 50.300 49.300 45')}</g>`:pose==2?`<g class="cu wv">${arm(c,'M39.100 49.500Q46 49 47.200 41.500')}</g>`:arm(c,'M39.100 49.500Q47.200 53 39.700 58');
-  return`<svg viewBox="3 5.500 54 62" style="--o:-${i*5.300}s"><ellipse cx="30" cy="66.600" rx="12" ry="1.500" fill="#8b8791" opacity=".13"/><g ${FINE}><g class="pr">${figure(m,0,(k=='chick'||N?.snout?'':SING)+`<path class="hy" d="${arc(ex)+arc(60-ex)}" fill="none" stroke="#5d5a68" stroke-width="1.100"/>`+crown)}${hip}${up}</g></g>${[[13,24,.9],[48.500,20,.7]].map(([x,y,z])=>`<g transform="translate(${x} ${y}) scale(${z})"><path class="sp" style="--h:0 0" d="M0-3.200Q.4-.4 3.200 0 .4.4 0 3.200-.4.4-3.200 0-.4-.4 0-3.200z" fill="#ffd98a"/></g>`).join('')}</svg>`};
+  hip=arm(c,'M20.900 49.500Q12.800 53 20.300 58'),up=pose==1?`<g class="cu">${spot(53.600,42.800,14,CUP)}${arm(c,'M39.100 49.500Q48 50.800 51.900 45')}</g>`:pose==2?`<g class="cu wv">${arm(c,'M39.100 49.500Q47.500 49.500 50.300 42')}</g>`:arm(c,'M39.100 49.500Q47.200 53 39.700 58');
+  return`<svg viewBox="3 5.500 54 62" style="--o:-${i*5.300}s"><ellipse cx="30" cy="66.600" rx="12" ry="1.500" fill="#8b8791" opacity=".13"/><g ${FINE}><g class="pr">${figure(m,0,(k=='chick'||N?.snout?'':SING)+`<path class="hy" d="${arc(ex)+arc(60-ex)}" fill="none" stroke="#5d5a68" stroke-width="1.100"/>`+crown).replace('<g data-k="head">',x=>hip+up+x)}</g></g>${[[13,24,.9],[48.500,20,.7]].map(([x,y,z])=>`<g transform="translate(${x} ${y}) scale(${z})"><path class="sp" style="--h:0 0" d="M0-3.200Q.4-.4 3.200 0 .4.4 0 3.200-.4.4-3.200 0-.4-.4 0-3.200z" fill="#ffd98a"/></g>`).join('')}</svg>`};
 let cheered='';
 const cheer=R=>{const l=R.filter(x=>x.top).slice(0,3).map(x=>x.m),n=Math.floor(D(now())/864e5),key=n+l.map(m=>m.id+pet(m)+m.color).join();if(key==cheered)return;cheered=key;$('champ').innerHTML=l.map((m,i)=>champion(m,i,n)).join('')};
 apply();
