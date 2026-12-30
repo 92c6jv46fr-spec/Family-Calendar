@@ -1068,7 +1068,10 @@ apply();
 // the small arrow stands right behind the text it belongs to
 const head=x=>{$('title').innerHTML=`<span>${x}</span>`};
 const snug=()=>{const q=$('view').querySelector('.lp select');if(!q||CSS.supports('field-sizing','content'))return;const c=document.createElement('canvas').getContext('2d'),f=getComputedStyle(q);c.font=`${f.fontWeight} ${f.fontSize} ${f.fontFamily}`;q.style.width=Math.ceil(c.measureText(q.selectedOptions[0].text).width)+34+'px'};
+// news from other devices wait while a choice is open in the view, or it would shut under the finger
+let waitR;const choosing=()=>{try{return!!$('view').querySelector('select:open')}catch{return false}};
 function render(){
+  clearTimeout(waitR);if(choosing()){waitR=setTimeout(render,300);return}
   document.documentElement.lang=lang;
   const n=now();
   drawTile(tileDay());landscape(tileDay());$('today').hidden=view=='list'&&lst.span=='own'?true:view=='day'||view=='list'?cur==n:view=='week'?monday(cur)==monday(n):view=='year'?cur.slice(0,4)==n.slice(0,4):cur.slice(0,7)==n.slice(0,7);

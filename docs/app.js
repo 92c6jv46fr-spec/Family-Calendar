@@ -142,7 +142,7 @@ async function openAcct(){
   const morn=()=>{if(!dd.isConnected)return;$('a-dr').hidden=!$('a-push').checked||!known;$('a-tr').hidden=$('a-dr').hidden||!dd.checked;tm.previousElementSibling.textContent=tm.value};
   const keep=async()=>{const{data,error}=await sb.rpc('my_morning',{t:dd.checked?tm.value:''});if(!dd.isConnected)return;if(error){dd.checked=!!saved;if(saved)tm.value=saved}else saved=data||'';morn()};
   sb.rpc('my_morning',{}).then(({data,error})=>{if(error||!dd.isConnected)return;known=true;saved=data||'';dd.checked=!!saved;if(saved)tm.value=saved;morn();if($('a-wid'))$('a-wid').hidden=false});
-  dd.onchange=()=>{morn();keep()};tm.oninput=()=>{if(!tm.value)tm.value=saved||'07:00';morn();clearTimeout(rest);rest=setTimeout(keep,700)};
+  dd.onchange=()=>{morn();keep()};tm.onblur=()=>{if(!tm.value){tm.value=saved||'07:00';morn()}};tm.oninput=()=>{if(!tm.value)return;morn();clearTimeout(rest);rest=setTimeout(keep,700)};
   const{data}=await sb.rpc('family_info');if(!data?.owner||!$('a-own'))return;
   $('a-own').innerHTML=`<div class="rows"><button type="button" class="row" id="a-inv"><span>${w('invite')}</span><span class="val">${SHARE}</span></button><label class="row">${w('forgot')}<select id="a-re"><option value="">–</option>${data.logins.map(x=>`<option value="${esc(x.id)}">${esc(x.email)}</option>`).join('')}</select></label></div><div id="a-link"></div>`;
   const link=async who=>{const{data:c,error}=await sb.rpc('make_code',who?{who}:{});if(error){$('a-link').innerHTML=`<p class="hint">${w('net')}</p>`;return}

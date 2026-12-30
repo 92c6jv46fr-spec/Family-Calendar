@@ -21,7 +21,7 @@ await a.fill('#g-code',c1.toLowerCase());await a.screenshot({path:S+'join.png'})
 ok('used code refused',(await(await fetch('http://localhost:8000/functions/v1/family',{method:'POST',body:JSON.stringify({do:'join',email:'z@x.test',password:'12345678',code:c1})})).json()).error=='code');
 ok('no leftover user',sql('select count(*) from auth.users')=='1');
 // account window and invitation
-await until(()=>a.evaluate(()=>!document.querySelector('dialog[open]')));if(!await a.isVisible('#acct'))await a.click('#share');await a.click('#a-inv');const link=await(await a.waitForSelector('.link')).textContent();await a.waitForTimeout(300);await a.screenshot({path:S+'account.png'});await a.click('#af .x');
+await until(()=>a.evaluate(()=>!document.querySelector('dialog[open]')));if(!await a.isVisible('#acct'))await a.click('#share');const uid1=sql(`select id from auth.users where email='a@x.test'`);await a.waitForSelector('#a-re');await a.selectOption('#a-re',uid1);ok('new password link by choice',await until(async()=>/#code=/.test(await a.textContent('.link'))));await a.click('#a-inv');await a.waitForTimeout(700);const link=await(await a.waitForSelector('.link')).textContent();await a.waitForTimeout(300);await a.screenshot({path:S+'account.png'});await a.click('#af .x');
 const p=await dev();await join(p,'b@x.test',link);await pick(p,'p2');ok('second person joined by link',true);
 await p.waitForTimeout(500);if(await p.isVisible('#acct'))await p.click('#af .x');
 // an entry arrives on the other phone
