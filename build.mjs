@@ -16,7 +16,8 @@ swap("nomic:'Das Mikrofon ist hier nicht verfügbar. Öffne den Kalender im Brow
 // recipients and time of a private message go to the database for the notification only; it removes them before saving
 swap(".set({at:x.at,c})",".set({at:x.at,c,_push:{to,due:x.due}})");
 swap("const hot=window.claude?.hot;","window.fc={ask:askMe,me:meId,ready:()=>asked&&privReady};\nconst hot=window.claude?.hot;");
-swap(/const SAMPLE=\{[\s\S]*?\n?\]\};\n/,'const SAMPLE=null;\n');
+// no names or example entries, neither in the source nor in the published page
+swap(/const SAMPLE=(?:null|\{[\s\S]*?\n?\]\});\n/,'const SAMPLE=null;\n');
 // the account window looks like the settings window: the same rules, for #af
 const like=h.slice(h.indexOf('<style>')+7,h.indexOf('</style>')).split('\n').filter(l=>!l.startsWith('@')).flatMap(l=>l.match(/[^{}]*#cf[^{}]*\{[^{}]*\}/g)||[]).map(r=>r.replaceAll('#cf','#af')).join('\n');
 const out={'index.html':h,'app.js':rd('src/shell.js'),'shell.css':like+'\n'+rd('src/shell.css'),'supabase.js':rd('node_modules/@supabase/supabase-js/dist/umd/supabase.js'),

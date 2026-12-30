@@ -660,22 +660,7 @@ let lang=mem('lang')||'en',view=mem('view')||'week',off=mem('off')||[],cur=now()
 const t=k=>T[lang][k],fmt=(s,o)=>D(s).toLocaleDateString(lang=='de'?'de-AT':'en-GB',o);
 const narrow=matchMedia('(max-width:899px)');
 // example data, used only when the shared store is unavailable
-const SAMPLE={"members":[{"id":"anna","name":"Anna","color":"#e3dafb","order":1},
-{"id":"paul","name":"Paul","color":"#cbe6fa","order":2},
-{"id":"mia","name":"Mia","color":"#ffecae","order":3},
-{"id":"leo","name":"Leo","color":"#cbeedb","order":4}],"events":[{"title":"Yoga","who":["anna"],"date":"2026-12-28","last":"","all":false,"start":"18:30","end":"19:30","repeat":"weekly","rem":null,"note":"","sample":true,"id":"example-1"},
-{"title":"Football training","who":["leo"],"date":"2026-12-28","last":"","all":false,"start":"16:00","end":"17:30","repeat":"weekly","rem":null,"note":"","sample":true,"id":"example-2"},
-{"title":"Piano lesson","who":["mia"],"date":"2026-12-29","last":"","all":false,"start":"15:00","end":"15:45","repeat":"weekly","rem":30,"note":"","sample":true,"id":"example-3"},
-{"title":"Late shift","who":["paul"],"date":"2026-12-29","last":"","all":false,"start":"14:00","end":"22:00","repeat":"weekly","rem":null,"note":"","sample":true,"id":"example-4"},
-{"title":"Swimming","who":["mia","leo"],"date":"2026-12-30","last":"","all":false,"start":"14:30","end":"15:30","repeat":"weekly","rem":null,"note":"Pack goggles","sample":true,"id":"example-5"},
-{"title":"Dentist","who":["leo"],"date":"2026-12-30","last":"2026-12-30","all":false,"start":"10:15","end":"10:45","repeat":"none","rem":60,"note":"","sample":true,"id":"example-6"},
-{"title":"New Year's Eve dinner","who":["anna","paul","mia","leo"],"date":"2026-12-31","last":"2026-12-31","all":false,"start":"18:00","end":"23:30","repeat":"none","rem":null,"note":"","sample":true,"id":"example-7"},
-{"title":"Recycling out","who":["paul"],"date":"2026-12-31","last":"","all":false,"start":"07:00","end":"07:15","repeat":"weekly","rem":null,"note":"","sample":true,"id":"example-8"},
-{"title":"Lunch with Grandma","who":["anna","paul","mia","leo"],"date":"2027-01-01","last":"2027-01-01","all":false,"start":"12:30","end":"15:00","repeat":"none","rem":null,"note":"","sample":true,"id":"example-9"},
-{"title":"Weekly shop","who":["anna","paul"],"date":"2027-01-02","last":"","all":false,"start":"09:30","end":"11:00","repeat":"weekly","rem":null,"note":"","sample":true,"id":"example-10"},
-{"title":"Family breakfast","who":["anna","paul","mia","leo"],"date":"2027-01-03","last":"","all":false,"start":"09:00","end":"10:00","repeat":"weekly","rem":null,"note":"","sample":true,"id":"example-11"},
-{"title":"Ski weekend","who":["anna","paul","mia","leo"],"date":"2027-01-09","last":"2027-01-10","all":true,"start":"","end":"","repeat":"none","rem":null,"note":"","sample":true,"id":"example-12"},
-{"title":"Leo's birthday","who":["leo"],"date":"2027-01-14","last":"","all":true,"start":"","end":"","repeat":"yearly","rem":null,"note":"","sample":true,"id":"example-13"}]};
+const SAMPLE=null;
 
 // the only colours to choose from; anything else stored earlier is shown in the nearest of them
 const PASTEL=['#e3dafb','#d6dffb','#cbe6fa','#c6ecec','#cbeedb','#e2f0b8','#ffecae','#ffdfbd','#ffd6cc','#fdd8e7','#f5e0c6','#e8eaf0'];
