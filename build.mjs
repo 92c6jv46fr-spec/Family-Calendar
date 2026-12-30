@@ -15,7 +15,7 @@ swap("nomic:'The microphone is not available here. Open the calendar in a web br
 swap("nomic:'Das Mikrofon ist hier nicht verfügbar. Öffne den Kalender im Browser und erlaube das Mikrofon.'","nomic:'Das Mikrofon ist nicht verfügbar. Bitte erlaube es dem Kalender in den Einstellungen deines Geräts.'");
 // recipients and time of a private message go to the database for the notification only; it removes them before saving
 swap(".set({at:x.at,c})",".set({at:x.at,c,_push:{to,due:x.due}})");
-swap("const hot=window.claude?.hot;","window.fc={ask:askMe,me:meId,ready:()=>asked&&privReady};\nconst hot=window.claude?.hot;");
+swap("const hot=window.claude?.hot;","window.fc={guide:openGuide,ask:askMe,me:meId,ready:()=>asked&&privReady};\nconst hot=window.claude?.hot;");
 // no names or example entries, neither in the source nor in the published page
 swap(/const SAMPLE=(?:null|\{[\s\S]*?\n?\]\});\n/,'const SAMPLE=null;\n');
 // the account window looks like the settings window: the same rules, for #af
