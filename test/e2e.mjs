@@ -29,6 +29,9 @@ const day=await a.evaluate(()=>{const d=new Date();return d.getFullYear()+'-'+St
 await a.click('#add');await a.fill('#f-title','Zahnarzt');await a.click('#ef .picks label:nth-child(1)');await a.click('#ef .acts .main');
 const t0=Date.now();ok('entry arrives live',await until(()=>p.evaluate(()=>document.querySelector('#view').textContent.includes('Zahnarzt'))));console.log('     after',Date.now()-t0,'ms');
 await a.waitForTimeout(500);await a.screenshot({path:S+'week.png'});
+// a to-do arrives on the other phone, and its tick comes back
+await a.click('#todo');await a.fill('[data-k=new] [data-tt]','Brot holen');await a.click('[data-tgo]');ok('to-do arrives live',await until(()=>p.evaluate(()=>document.querySelector('#todo b')?.textContent=='1')));
+await p.click('#todo');await p.click('#t-list [data-tick]');ok('tick arrives live',await until(()=>a.evaluate(()=>document.querySelector('#t-list details')?.textContent.includes('Brot holen')&&!document.querySelector('#todo b'))));await a.click('#t-shut');await p.click('#t-shut');
 // private message
 await a.click('[data-msg=p2]');await a.fill('#m-txt','Bringst du Brot mit?');await a.click('#m-comp [data-tool=send]');
 ok('private message pops up',await until(async()=>(await p.textContent('#pf')).includes('Brot')));await p.waitForTimeout(500);await p.screenshot({path:S+'message.png'});
