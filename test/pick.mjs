@@ -1,0 +1,5 @@
+// chooses a day or a time in our own window, by taps only, like a person does
+export const choose=async(p,q,v)=>{await p.click(q);if(!await p.$('#cal[open]'))return false;const out=await p.evaluate(()=>{const r=document.querySelector('#cal').getBoundingClientRect();return r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||document.querySelector('#cal').scrollHeight>document.querySelector('#cal').clientHeight+1});
+if(v.includes(':')){const[h,m]=v.split(':');await p.click(`#cal [data-h="${h}"]`);if(await p.$(`#cal [data-m="${m}"]`))await p.click(`#cal [data-m="${m}"]`);else{await p.fill('#cal [data-n=m]',m);await p.click('#cal [data-ok]')}}
+else{if(!await p.$(`#cal [data-p="${v}"]:not(.out)`)){await p.click('#cal [data-up]');await p.click('#cal [data-up]');while(!await p.$(`#cal [data-p="${v.slice(0,4)}"]`))await p.click('#cal [data-leaf="1"]');await p.click(`#cal [data-p="${v.slice(0,4)}"]`);await p.click(`#cal [data-p="${v.slice(0,7)}"]`)}await p.click(`#cal [data-p="${v}"]`)}
+return!out&&!await p.$('#cal[open]')&&await p.inputValue(q)==v};

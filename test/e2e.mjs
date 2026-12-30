@@ -1,5 +1,5 @@
 // two people, two phones, against the local Supabase of test/stack.sh
-import{createRequire}from'node:module';const req=createRequire('/opt/node22/lib/node_modules/'),{chromium}=req('playwright');import{execFileSync}from'node:child_process';import http from'node:http';import crypto from'node:crypto';import fs from'node:fs';
+import{createRequire}from'node:module';const req=createRequire('/opt/node22/lib/node_modules/'),{chromium}=req('playwright');import{execFileSync}from'node:child_process';import http from'node:http';import crypto from'node:crypto';import{choose}from'./pick.mjs';import fs from'node:fs';
 const ece=createRequire(import.meta.url)('http_ece');
 import{jwt}from'./gate.mjs';
 const sql=s=>execFileSync('docker',['exec','-i','-e','PGPASSWORD=pw','fk-db','psql','-h','localhost','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-qAt'],{input:s}).toString().trim();
@@ -109,7 +109,7 @@ ok('opens and shows entries offline',await until(()=>a.evaluate(()=>document.que
 await until(()=>a.evaluate(()=>window.fcBadge));ok('number on the icon is entries plus messages',await a.evaluate(async()=>{const l=[];navigator.setAppBadge=async n=>{l.push(n)};navigator.clearAppBadge=async()=>{l.push(0)};fcBadge(true,33,2);fcBadge(true,33,0);fcBadge(true,0,0);return l.join()}).then(x=>/2,0$/.test(x)||(console.log('     ',x),false)));
 // account window: time of the overview, distances (headless Chrome has no push service, so its switch is set by hand)
 for(const[l,w]of[['de',390],['en',390],['en',320],['en',1000]]){await a.setViewportSize({width:w,height:844});await a.evaluate(l=>localStorage.setItem('fc-lang',JSON.stringify(l)),l);await a.reload();await a.waitForTimeout(700);await a.click('#share');await a.waitForSelector('#a-out');await a.waitForTimeout(600);
-await a.evaluate(()=>{const p=document.querySelector('#a-push');p.checked=true;const d=document.querySelector('#a-daily');if(!d.checked)d.click();else d.dispatchEvent(new Event('change'))});if(l=='en'&&w==390)await a.fill('#a-time','06:20');await a.waitForTimeout(1200);
+await a.evaluate(()=>{const p=document.querySelector('#a-push');p.checked=true;const d=document.querySelector('#a-daily');if(!d.checked)d.click();else d.dispatchEvent(new Event('change'))});if(l=='en'&&w==390)ok('overview time chosen',await choose(a,'#a-time','06:20'));await a.waitForTimeout(1200);
 const m=await a.evaluate(()=>{const R=x=>x.getBoundingClientRect(),c=document.querySelector('#af .rows'),rows=[...c.children].filter(x=>x.offsetHeight),t=rows.map(r=>{const s=R(r.querySelector('span')),b=R(r);return Math.min(s.top-b.top,b.bottom-s.bottom)});return{edge:Math.round(Math.min(...t)),rows:rows.length,time:document.querySelector('#a-tr i').textContent,wide:c.scrollWidth-c.clientWidth}});
 ok('account '+l+' '+w+': free space above and below each row',m.edge>=13&&m.rows==4&&m.wide<=0,JSON.stringify(m));await a.screenshot({path:S+`account-${l}-${w}.png`});await a.click('#af .x')}
 ok('own time is kept',sql(`select morning from app.logins where user_id='${uA}'`)=='06:20:00',sql(`select morning from app.logins`));
