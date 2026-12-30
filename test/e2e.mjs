@@ -34,7 +34,7 @@ await a.click('[data-msg=p2]');await a.fill('#m-txt','Bringst du Brot mit?');awa
 ok('private message pops up',await until(async()=>(await p.textContent('#pf')).includes('Brot')));await p.waitForTimeout(500);await p.screenshot({path:S+'message.png'});
 await until(()=>a.evaluate(()=>document.querySelector('#m-log')?.textContent.includes('Brot')));
 ok('message is unreadable in the database',!sql(`select data::text from docs where col like 'mail/%/box'`).match(/Brot|_push/));
-ok('notification queued for the recipient only',sql(`select count(*)||kind||(data->>'from') from app.outbox where kind='msg' group by kind,data`)=='1msgAnna',sql('select * from app.outbox'));
+ok('notification queued for the recipient only',sql(`select count(*)||kind||(data->>'from') from app.outbox where kind='msg' group by kind,data`)=='1msgP1',sql('select * from app.outbox'));
 // timed message, then deleted before it is due
 const uA=sql(`select id from auth.users where email='a@x.test'`),uB=sql(`select id from auth.users where email='b@x.test'`);
 const as=async(who,path,o={})=>{const r=await fetch('http://localhost:8000/rest/v1/'+path,{...o,headers:{apikey:jwt('anon'),authorization:'Bearer '+who,'content-type':'application/json',prefer:'return=representation,resolution=merge-duplicates',...o.headers}});return{s:r.status,b:await r.json().catch(()=>null)}};
@@ -72,9 +72,21 @@ const hm=m=>sql(`select to_char(now() at time zone 'Europe/Vienna'+interval '${m
 const[d1,h1]=hm(30),ev=(id,x)=>sql(`insert into docs(family,col,id,data) values('${A}','events','${id}','${JSON.stringify({repeat:'none',all:false,end:'23:59',date:d1,start:h1,rem:30,...x})}')`);
 got.length=0;ev('r1',{title:'Fußball',who:['p2']});ev('r2',{title:'Bad',who:['p2'],date:'2026-99-99'});ev('r3',{title:'Skip',who:['p2'],repeat:'daily',skip:[d1]});ev('r4',{title:'Nur P1',who:['p1']});ev('r5',{title:'P3 turnen',who:['p3']});ev('r6',{title:'Später',who:['p2'],rem:10});
 sql('select app.tick()');sql('select app.tick()');await until(()=>got.filter(x=>x.title=='Fußball').length&&got.filter(x=>x.title=='P3 turnen').length>1);await new Promise(r=>setTimeout(r,1500));
-ok('reminder once, for the right people',/^Fußball,(P3 turnen,){1,2}Nur P1$/.test(got.map(x=>x.title).sort().join()),JSON.stringify(got.map(x=>x.title)));console.log('    ',got[0]?.title,'·',got[0]?.body);
+ok('reminder once, for the right people',/^Fußball,Nur P1(,P3 turnen){1,2}$/.test(got.map(x=>x.title).sort().join()),JSON.stringify(got.map(x=>x.title)));console.log('    ',got[0]?.title,'·',got[0]?.body);
 ok('phone that is gone is forgotten',await until(()=>sql(`select count(*) from app.subs where endpoint like '%gone'`)=='0'));
 ok('minute timer is running',await until(()=>+sql(`select count(*) from cron.job_run_details where status='succeeded'`)>0,65000));
+// chosen weekdays, number for the icon, morning overview, widget
+const st=(d,x='')=>sql(`select app.starts('{"date":"2026-12-28","repeat":"weekly"${x}}','${d}')`);
+ok('weekly on chosen weekdays',st('2026-12-30',',"days":[1,3]')=='t'&&st('2026-12-28',',"days":[1,3]')=='t'&&st('2026-12-29',',"days":[1,3]')=='f'&&st('2027-01-04')=='t'&&st('2026-12-30')=='f');
+ok('entries over several days count on each day',sql(`select app.on_day('{"date":"2026-12-28","last":"2027-01-02","repeat":"none"}','2026-12-31'),app.on_day('{"date":"2026-12-28","last":"2027-01-02","repeat":"none"}','2027-01-03')`)=='t|f');
+ok('push carries the number of today',got.every(x=>x.n===+sql(`select app.today_count('${A}')`))&&got[0].n>0,JSON.stringify(got.map(x=>x.n)));
+r=await as(tB,'rpc/my_daily',{method:'POST',body:'{"h":7}'});ok('morning overview is kept per login',r.b===7&&(await as(tA,'rpc/my_daily',{method:'POST',body:'{}'})).b===null,JSON.stringify(r));
+got.length=0;sql(`update app.logins set daily=extract(hour from now() at time zone 'Europe/Vienna') where user_id='${uB}'`);sql(`update app.families set tz=tz`);
+if(+hm(0)[1].slice(3)<2)sql('select app.tick()');else{sql(`insert into app.outbox(user_id,kind,ref,due,data) values('${uB}','day','day:x',now(),jsonb_build_object('list',app.day_list('${A}','${d1}')))`);sql('select app.kick()')}
+await until(()=>got.length);ok('morning overview arrives',/^Heute \d+ Eintr/.test(got[0]?.title)&&got[0].body.includes('Fußball'),JSON.stringify(got));console.log('    ',got[0]?.title,'·',got[0]?.body);
+r=await as(tB,'rpc/make_widget',{method:'POST',body:'{}'});const wg=k=>fetch('http://localhost:8000/functions/v1/family',{method:'POST',body:JSON.stringify({do:'widget',key:k})}).then(async x=>({s:x.status,b:await x.json()})),w1=await wg(r.b),w2=await wg('0'.repeat(64)),w3=await wg(null);
+ok('widget reads the next days with its key',w1.s==200&&w1.b.days.length==8&&w1.b.days[0].list.length>0,JSON.stringify(w1).slice(0,300));ok('widget needs the right key',w2.s==403&&w3.s==403);ok('widget key opens nothing else',(await as(r.b,'docs')).s==401);
+ok('widget function is closed to logins',(await as(tB,'rpc/srv_widget',{method:'POST',body:JSON.stringify({k:r.b})})).s>=400);
 ps.close();
 // new password by code
 r=await as(tA,'rpc/make_code',{method:'POST',body:JSON.stringify({who:uB})});const q=await(await fetch('http://localhost:8000/functions/v1/family',{method:'POST',body:JSON.stringify({do:'join',email:'b@x.test',password:'neues-pass-1',code:r.b})})).json();
@@ -82,6 +94,9 @@ ok('new password by code',q.ok&&!await login('b@x.test'));
 // reopen without a connection
 await until(()=>a.evaluate(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready));await a.waitForTimeout(800);await a.reload();await a.waitForTimeout(1500);await a.context().setOffline(true);await a.reload();
 ok('opens and shows entries offline',await until(()=>a.evaluate(()=>document.querySelector('#view').textContent.includes('Zahnarzt')&&!document.querySelector('#gate[open]'))));await a.context().setOffline(false);
+await until(()=>a.evaluate(()=>window.fcBadge));ok('number on the icon is entries plus messages',await a.evaluate(async()=>{const l=[];navigator.setAppBadge=async n=>{l.push(n)};navigator.clearAppBadge=async()=>{l.push(0)};fcBadge(true,33,2);fcBadge(true,33,0);fcBadge(true,0,0);return l.join()}).then(x=>/35,33,0$/.test(x)||(console.log('     ',x),false)));
+await a.click('#share');await a.waitForSelector('#a-out');await a.waitForTimeout(500);await a.screenshot({path:S+'account.png'});if(await a.isVisible('#a-wid'))await a.click('#a-wid');else console.log('     (widget button shows on iPhone only)');await a.click('#af .x');
+const ip=await dev({...phone,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',permissions:['clipboard-read','clipboard-write']});await ip.goto(U);await ip.fill('#g-mail','a@x.test');await ip.fill('#g-pw','geheim-1234');await ip.click('#g-go');await until(()=>ip.isVisible('#acct'),12000);await ip.waitForTimeout(600);if(await ip.isVisible('#af .x'))await ip.click('#af .x');await ip.click('#share');await ip.click('#a-wid');await until(()=>ip.isEnabled('#a-copy'));await ip.click('#a-copy');const clip=await ip.evaluate(()=>navigator.clipboard.readText());fs.writeFileSync('/tmp/widget-text.js',clip);ok('widget text is copied',/key":"[0-9a-f]{64}"/.test(clip)&&/Kopiert/.test(await ip.textContent('#a-copy')));await ip.screenshot({path:S+'widget.png'});
 // tablet
 const w=await dev({viewport:{width:1180,height:820},locale:'de-AT'});await w.goto(U);await w.fill('#g-mail','a@x.test');await w.fill('#g-pw','geheim-1234');await w.click('#g-go');ok('second device signs in',await until(()=>w.evaluate(()=>document.querySelector('#view').textContent.includes('Zahnarzt'))));await w.waitForTimeout(2500);if(await w.isVisible('#acct'))await w.click('#af .x');await w.waitForTimeout(400);await w.screenshot({path:S+'tablet.png'});
 await w.click('#share');await w.waitForSelector('#a-inv');await w.click('#a-out');ok('sign out returns to login',await until(()=>w.isVisible('#g-mail')));

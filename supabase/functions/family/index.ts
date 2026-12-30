@@ -38,20 +38,26 @@ async function join(b: { code?: string; email?: string; password?: string }) {
   return done ? say({ ok: 1 }) : say({ error: "code" }, 400);
 }
 
-type Push = { kind: string; ref: string; endpoint: string; p256dh: string; auth: string; lang: string; data: { from?: string; title?: string; start?: string; rem?: number } };
+type Push = { kind: string; ref: string; endpoint: string; p256dh: string; auth: string; lang: string; n?: number; data: { from?: string; title?: string; start?: string; rem?: number; snd?: string; list?: { title: string; start: string }[] } };
 function words(p: Push) {
   const de = p.lang == "de", d = p.data, who = d.from || (de ? "Familie" : "Family");
   if (p.kind == "msg") return { title: who, body: de ? "hat dir eine Nachricht geschrieben" : "sent you a message" };
   if (p.kind == "note") return { title: d.title || (de ? "Notiz" : "Note"), body: de ? `${who} hat dich in einer Notiz erwähnt` : `${who} mentioned you in a note` };
+  if (p.kind == "day") {
+    const l = d.list ?? [], c = l.length;
+    return { title: c ? (de ? `Heute ${c} ${c == 1 ? "Eintrag" : "Einträge"}` : `${c} ${c == 1 ? "entry" : "entries"} today`) : de ? "Heute ist nichts geplant" : "Nothing planned today",
+      body: l.slice(0, 5).map((x) => (x.start ? x.start + " " : "") + x.title).join(" · ").slice(0, 300) };
+  }
   const n = d.rem ?? 0, span = n == 60 ? (de ? "einer Stunde" : "an hour") : n + (de ? " Minuten" : " minutes");
   return { title: d.title || "", body: n ? (de ? `In ${span}, um ${d.start} Uhr` : `In ${span}, at ${d.start}`) : (de ? `Jetzt, ${d.start} Uhr` : `Now, ${d.start}`) };
 }
+const d_silent = (p: Push) => p.data.snd == "off" || undefined;
 async function push(secret: string) {
   const list: Push[] = await rpc("srv_push", { secret });
   if (!list.length) return say({ sent: 0 });
   const k = await keys();
   const all = await Promise.allSettled(list.map(async (p) => {
-    const { headers, body } = await seal(p, JSON.stringify({ ...words(p), tag: p.ref }), k, URL_);
+    const { headers, body } = await seal(p, JSON.stringify({ ...words(p), tag: p.ref, kind: p.kind, n: p.n, silent: d_silent(p) }), k, URL_);
     const r = await fetch(p.endpoint, { method: "POST", headers, body, signal: AbortSignal.timeout(15000) });
     if (r.status == 404 || r.status == 410) await rpc("srv_gone", { endpoint: p.endpoint });
     if (!r.ok) { console.error("push", new URL(p.endpoint).host, r.status, (await r.text()).slice(0, 200)); throw 0; }
@@ -65,6 +71,7 @@ const answer = async (q: Request) => {
     const b = await q.json();
     if (b.do == "join") return await join(b);
     if (b.do == "key") return say({ key: (await keys()).pub });
+    if (b.do == "widget") { const x = /^[0-9a-f]{64}$/.test(b.key) ? await rpc("srv_widget", { k: b.key }) : null; return x ? say(x) : say({ error: "key" }, 403); }
     if (b.do == "push") return await push(q.headers.get("x-secret") ?? "");
     return say({ error: "?" }, 400);
   } catch (e) { console.error(e); return say({ error: "server" }, 500); }

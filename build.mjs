@@ -20,7 +20,7 @@ swap("const hot=window.claude?.hot;","window.fc={ask:askMe,me:meId,ready:()=>ask
 swap(/const SAMPLE=(?:null|\{[\s\S]*?\n?\]\});\n/,'const SAMPLE=null;\n');
 // the account window looks like the settings window: the same rules, for #af
 const like=h.slice(h.indexOf('<style>')+7,h.indexOf('</style>')).split('\n').filter(l=>!l.startsWith('@')).flatMap(l=>l.match(/[^{}]*#cf[^{}]*\{[^{}]*\}/g)||[]).map(r=>r.replaceAll('#cf','#af')).join('\n');
-const out={'index.html':h,'app.js':rd('src/shell.js'),'shell.css':like+'\n'+rd('src/shell.css'),'supabase.js':rd('node_modules/@supabase/supabase-js/dist/umd/supabase.js'),
+const out={'index.html':h,'app.js':rd('src/shell.js'),'widget.js':rd('src/widget.js'),'shell.css':like+'\n'+rd('src/shell.css'),'supabase.js':rd('node_modules/@supabase/supabase-js/dist/umd/supabase.js'),
 'app.webmanifest':JSON.stringify({name:'Familienkalender',short_name:'Kalender',id:'./',start_url:'./',scope:'./',display:'standalone',background_color:'#e8f5fd',theme_color:'#ffffff',icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]})};
 const N='node_modules/@fontsource-variable/nunito/files/nunito-latin';
 for(const[a,b]of[[N+'-wght-normal.woff2','nunito.woff2'],[N+'-ext-wght-normal.woff2','nunito-ext.woff2'],...['icon-180.png','icon-192.png','icon-512.png','badge.png'].map(f=>['src/icons/'+f,f])])out[b]=fs.readFileSync(a);
@@ -29,5 +29,5 @@ if(!fs.existsSync('docs/config.js'))fs.writeFileSync('docs/config.js',"window.FC
 fs.writeFileSync('docs/.nojekyll','');
 const s=crypto.createHash('sha256');for(const f in out){s.update(out[f]);fs.writeFileSync('docs/'+f,out[f])}s.update(rd('docs/config.js'));
 const v='fk-'+s.digest('hex').slice(0,12);
-fs.writeFileSync('docs/sw.js',rd('src/sw.js').replace('%V%',v).replace('%FILES%',JSON.stringify(['./','config.js',...Object.keys(out).filter(f=>f!='index.html')])));
+fs.writeFileSync('docs/sw.js',rd('src/sw.js').replace('%V%',v).replace('%FILES%',JSON.stringify(['./','config.js',...Object.keys(out).filter(f=>!['index.html','widget.js'].includes(f))])));
 console.log(v);

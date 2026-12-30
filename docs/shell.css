@@ -40,3 +40,4 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}body{
 #acct .quiets{justify-content:center;margin-top:-6px}#af .rows .row{white-space:nowrap}#af .row small{white-space:normal}
 /* on the Home Screen the iPhone softens what lies right below its clock: keep names and date clear of it */
 @media(display-mode:standalone) and (max-width:899px) and (orientation:portrait){aside{padding-top:34px}}
+#af .rows .row[hidden],#af .hint[hidden]{display:none}#af .rows button.row{width:100%;background:none;border-radius:0;padding:0;text-align:start}#a-daily{flex:none}#af .hint{margin:0;text-align:center;font-size:14px;line-height:1.45;color:var(--soft)}#af .steps a{color:inherit;font-weight:700}
