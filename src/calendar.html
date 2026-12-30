@@ -635,7 +635,9 @@ aside{grid-template-rows:auto auto;gap:0 12px}aside .page{grid-area:1/1/3/2;min-
 .ln1{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:0 6px 0 2px;border-radius:9px;background:none;color:var(--ink);text-align:start}.ln1>i{flex:none;width:4px;height:18px;border-radius:2px}.ln1.info>i{display:none}
 .ln1 time{flex:none;font-size:13px;font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}.ln1 b{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln1:not(.info) b{display:block}.ln1 .faces{flex:none;margin:0;gap:0;flex-wrap:nowrap}.ln1 .face{width:21px;height:21px;margin:0!important}.ln1 .face+.face{margin-left:-6px!important}
 @media(hover:hover){.ln1:hover,.ld:hover{background:var(--shade)}}
-@media(max-width:480px){.seg button{font-size:14.500px}}
+/* phone: the tabs get the whole row, each word with the same room around it; "today" stands beside the date */
+@media(max-width:560px){header{flex-wrap:wrap}.nav{flex:1 1 0;min-width:0;order:0}#today{order:1;margin:0;flex:none;padding:0 6px 0 4px;font-size:15px}.seg{order:2;flex:1 0 100%}.seg button{flex:1 1 auto;padding:0 6px;font-size:15px}}
+@media(max-width:340px){.seg button{padding:0 2px;font-size:14px}}
 /* phone month: ribbons over several days, below them the faces of single appointments in one line */
 .runs{display:grid;gap:6px;width:100%;margin-top:3px}.runs i{position:relative;display:block;height:16px}
 .runs .on::before{content:"";position:absolute;inset:4px -3px 4px -7px;background:var(--c)}
