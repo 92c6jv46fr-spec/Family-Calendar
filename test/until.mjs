@@ -1,0 +1,22 @@
+// a series with a last day: field, saving, calendar, taking it off again
+import{createRequire}from'node:module';const{chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');import fs from'node:fs';import{choose}from'./pick.mjs';
+const S={events:[],members:[{id:'a',name:'Person 1',color:'#cbeedb',pet:'chick',order:0}]};
+const h=fs.readFileSync('src/calendar.html','utf8').replace(/const SAMPLE=null;\n/,()=>'const SAMPLE='+JSON.stringify(S)+';\n').replace(/<link rel="stylesheet" href="https[^>]*>/,'').replace('const told=new Set();','const told=new Set();window.ev=()=>events;window.isOn=on;').replace('</head>',`<style>@font-face{font-family:Nunito;font-weight:200 1000;src:url(data:font/woff2;base64,${fs.readFileSync('docs/nunito.woff2').toString('base64')})}${fs.readFileSync('src/shell.css','utf8').replace(/@font-face\{[^}]*\}/g,'')}</style></head>`);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':x)};
+await Promise.all([[1180,'en'],[390,'de'],[390,'en'],[320,'de'],[320,'en']].map(async([w,l])=>{const T=n=>`${w} ${l} ${n}`,c=await b.newContext({viewport:{width:w,height:800},isMobile:w<700,hasTouch:true}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',T(e.message))});
+await p.route('http://t/',r=>r.fulfill({contentType:'text/html',body:h}));await p.addInitScript(l=>localStorage.setItem('fc-lang',JSON.stringify(l)),l);await p.goto('http://t/');await p.waitForTimeout(400);
+const E=()=>p.evaluate(()=>ev()[0]),on=d=>p.evaluate(d=>isOn(ev()[0],d),d),save=async()=>{await p.click('#ef .acts .main');await p.waitForTimeout(200)};
+await p.click('#add');await p.fill('#f-title','Turnen');if(!await p.isChecked('[name=who]'))await p.click('#ef .picks label:first-child');
+ok(T('hidden without a series'),!await p.isVisible('#l-until'));await choose(p,'#f-date','2027-03-01');await p.selectOption('#f-repeat','weekly');
+ok(T('appears, without an end at first'),await p.isVisible('#l-until')&&/Ohne Ende|No end/.test(await p.textContent('#l-until i'))&&!await p.isVisible('#f-noend'));
+await p.click('#f-until');ok(T('not before the first day'),await p.isVisible('#cal')&&(!await p.$('#cal [data-p="2027-02-28"]')||await p.isDisabled('#cal [data-p="2027-02-28"]')));await p.keyboard.press('Escape');
+ok(T('day chosen'),await choose(p,'#f-until','2027-03-15'));ok(T('day shown'),/15/.test(await p.textContent('#l-until i')));
+const m=await p.evaluate(()=>{const R=x=>x.getBoundingClientRect(),r=R(document.querySelector('#l-until')),v=R(document.querySelector('#l-until .v')),i=R(document.querySelector('#l-until i')),a=document.createRange();a.selectNodeContents(document.querySelector('#l-until>span'));return{right:r.right-v.right,edge:v.width-i.width,line:getComputedStyle(document.querySelector('#f-noend svg')).stroke!='none',word:R(document.querySelector('#f-noend')).left-a.getBoundingClientRect().right}});ok(T('free space around it'),m.right>=-1&&m.edge>=8&&m.word>=0&&m.line,JSON.stringify(m));
+await p.evaluate(()=>document.querySelector('#l-until').scrollIntoView({block:'center'}));await p.waitForTimeout(200);await p.screenshot({path:`/tmp/until-${w}-${l}.png`});
+await save();ok(T('saved'),(await E())?.until=='2027-03-15',JSON.stringify(await E()));ok(T('last time is the chosen day'),await on('2027-03-08')&&await on('2027-03-15')&&!await on('2027-03-22'));
+const again=async()=>{await p.evaluate(()=>{});await p.click('#v-day');await p.click('.ev, .lane .ev, [data-e]')};
+await again();ok(T('kept when opened again'),await p.inputValue('#f-until')=='2027-03-15');await choose(p,'#f-date','2027-04-05');await save();ok(T('end before the start is refused'),await p.isVisible('#f-err')&&await p.isVisible('#edit'));
+await choose(p,'#f-date','2027-03-01');await p.click('#f-noend');await save();ok(T('end taken off'),!('until' in await E())&&await on('2027-03-22'));
+await again();await p.selectOption('#f-repeat','daily');await choose(p,'#f-until','2027-03-03');await save();ok(T('daily too'),await on('2027-03-03')&&!await on('2027-03-04'));
+await c.close()}));
+console.log(bad?bad+' FAILED':'all passed');await b.close();process.exit(bad?1:0);

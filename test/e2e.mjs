@@ -88,6 +88,7 @@ ok('minute timer is running',await until(()=>+sql(`select count(*) from cron.job
 // chosen weekdays, number for the icon, morning overview, widget
 const st=(d,x='')=>sql(`select app.starts('{"date":"2026-12-28","repeat":"weekly"${x}}','${d}')`);
 ok('weekly on chosen weekdays',st('2026-12-30',',"days":[1,3]')=='t'&&st('2026-12-28',',"days":[1,3]')=='t'&&st('2026-12-29',',"days":[1,3]')=='f'&&st('2027-01-04')=='t'&&st('2026-12-30')=='f');
+ok('a series ends after its last day',st('2027-01-04',',"until":"2027-01-04"')=='t'&&st('2027-01-11',',"until":"2027-01-04"')=='f'&&st('2027-01-11',',"until":""')=='t');
 ok('entries over several days count on each day',sql(`select app.on_day('{"date":"2026-12-28","last":"2027-01-02","repeat":"none"}','2026-12-31'),app.on_day('{"date":"2026-12-28","last":"2027-01-02","repeat":"none"}','2027-01-03')`)=='t|f');
 ok('push carries the number of today',got.every(x=>x.n===+sql(`select app.today_count('${A}')`))&&got[0].n>0,JSON.stringify(got.map(x=>x.n)));
 r=await as(tB,'rpc/my_morning',{method:'POST',body:'{"t":"06:45"}'});ok('morning overview at any minute, kept per login',r.b==='06:45'&&(await as(tA,'rpc/my_morning',{method:'POST',body:'{}'})).b===null,JSON.stringify(r));
