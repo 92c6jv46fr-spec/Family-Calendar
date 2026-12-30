@@ -13,7 +13,7 @@ invite:'Jemanden einladen',forgot:'Neues Passwort für',out:'Abmelden',link:'Die
 home:'Als App nutzen',home1:'Tippe unten auf „Teilen“',home2:'Wähle „Zum Home-Bildschirm“',home3:'Öffne den Kalender dort und melde dich einmal an',homego:'Später',itext:'Komm in unseren Familienkalender:',
 guide:'So geht’s',fb:'Rückmeldung geben',fbtip:'Was gefällt dir, was stört dich, was fehlt?',fbph:'Schreib einfach drauflos',fbwho:'Wer die App betreibt, sieht deine Nachricht, deinen Namen und deine E-Mail.',fbgo:'Senden',fbok:'Danke für deine Rückmeldung!',fbread:'Rückmeldungen lesen',fbnone:'Noch keine Rückmeldungen.',
 about:"Über die App",info:'Über die App und eure Daten',data:'Was passiert mit unseren Daten?',info1:[
-['Wer dahintersteckt','Der Kalender ist ein privates Projekt und noch im Test. Es gibt keine Werbung, und eure Daten werden nicht verkauft. Fragen beantwortet, wer euch eingeladen hat, oder du schreibst über „Rückmeldung geben“ im Konto-Fenster hinter der Glocke.'],
+['Wer dahintersteckt','Der Kalender ist ein privates Projekt und noch im Test. Es gibt keine Werbung, und eure Daten werden nicht verkauft. Fragen beantwortet, wer euch eingeladen hat, oder du schreibst über „Rückmeldung geben“ im Konto (Symbol mit der Person).'],
 ['Was gespeichert wird','Deine E-Mail-Adresse, dein Passwort (nur in unlesbarer Form) und alles, was ihr eintragt: Namen, Termine, Notizen, Listen, Nachrichten, Sprachaufnahmen und Rückmeldungen. Wenn du Mitteilungen einschaltest, auch die Zustelladresse deines Geräts.'],
 ['Wo es liegt','In einer Datenbank von Supabase in Frankfurt. Die App selbst kommt von GitHub, das dabei wie jede Webseite deine Internetadresse sieht. Mitteilungen laufen verschlüsselt über Apple, Google, Mozilla oder Microsoft. Einmal pro Woche wird eine Sicherung in einem privaten Projekt bei Claude (Anthropic) abgelegt.'],
 ['Wer es sehen kann','Eure Familie sieht euren Kalender, andere Familien nicht. Private Nachrichten sehen in der App nur die Beteiligten. Wer die App betreibt, und Claude als Werkzeug dabei, kann die Daten technisch einsehen, auch private Nachrichten. Das geschieht nur, wenn es für den Betrieb oder die Hilfe bei einem Problem nötig ist.'],
@@ -29,7 +29,7 @@ invite:'Invite someone',forgot:'New password for',out:'Sign out',link:'This link
 home:'Use as an app',home1:'Tap “Share” below',home2:'Choose “Add to Home Screen”',home3:'Open the calendar there and sign in once',homego:'Later',itext:'Join our family calendar:',
 guide:'How it works',fb:'Give feedback',fbtip:'What do you like, what bothers you, what is missing?',fbph:'Just write what comes to mind',fbwho:'The person who runs the app sees your message, your name and your email.',fbgo:'Send',fbok:'Thank you for your feedback!',fbread:'Read feedback',fbnone:'No feedback yet.',
 about:"About the app",info:'About the app and your data',data:'What happens to our data?',info1:[
-['Who is behind it','The calendar is a private project and still being tested. There are no ads, and your data is not sold. Ask the person who invited you, or write through “Give feedback” in the account window behind the bell.'],
+['Who is behind it','The calendar is a private project and still being tested. There are no ads, and your data is not sold. Ask the person who invited you, or write through “Give feedback” in the account window (person symbol).'],
 ['What is stored','Your email address, your password (in unreadable form only) and everything you add: names, entries, notes, lists, messages, voice recordings and feedback. If you turn on notifications, also the delivery address of your device.'],
 ['Where it is kept','In a Supabase database in Frankfurt. The app itself comes from GitHub, which sees your internet address like any website does. Notifications travel encrypted through Apple, Google, Mozilla or Microsoft. Once a week a backup is saved in a private project with Claude (Anthropic).'],
 ['Who can see it','Your family sees your calendar, other families do not. In the app, private messages are only visible to the people in them. The person who runs the app, with Claude as a tool, is technically able to see the data, private messages included. That only happens when it is needed to run the app or to help with a problem.'],
@@ -123,7 +123,7 @@ async function enter(){
   if(!get('in')){const{data,error}=await sb.rpc('family_info');if(error)return gate('login',w('net'));if(!data){await sb.auth.signOut({scope:'local'});return gate('login',w('e').nofam)}put('in',session.user.id)}
   uid=session.user.id;if($('gate').open)$('gate').close();
   sb.auth.onAuthStateChange((ev,s)=>{if(ev=='SIGNED_OUT'||(s&&s.user.id!=uid)){put('in');location.reload()}});
-  live();entered(true);welcome()}
+  live();entered(true);welcome();askLogins()}
 async function leave(){await pushOff().catch(()=>{});await cache('readwrite',s=>s.clear());navigator.clearAppBadge?.().catch(()=>{});for(const k of['in','push','asked'])put(k);await sb.auth.signOut({scope:'local'});location.reload()}
 
 // ---- the first visit: who are you, home screen, notifications ----
@@ -164,7 +164,7 @@ const readFeedback=l=>page(`${top(w('fbread'))}${l.length?`<div class="about">${
 async function openAcct(){
   const{data:{session}}=await sb.auth.getSession(),on=!!get('push')&&canPush()&&Notification.permission=='granted'&&!!await sub().catch(()=>null);
   sheet(`${top(w('acct'))}<div class="rows"><div class="row"><span>${w('me')}<small>${esc(session?.user.email)}</small></span></div>
-<label class="row check"><span>${w('push')}<small id="a-tip">${w(!canPush()&&iOS&&!alone?'phome':'pushtip')}</small></span><input type="checkbox" id="a-push"${on?' checked':''}${canPush()?'':' disabled'}></label><label class="row check" id="a-dr" hidden><span>${w('daily')}<small>${w('dailytip')}</small></span><input type="checkbox" id="a-daily"></label><div class="row" id="a-tr" hidden><span>${w('at')}</span><span class="v"><i></i><input type="text" readonly inputmode="none" autocomplete="off" aria-haspopup="dialog" data-when="time" id="a-time" aria-label="${w('daily')}, ${w('at')}" value="07:00"></span></div>${iOS?`<button type="button" class="row" id="a-wid" hidden><span>${w('wid')}</span><span class="val">›</span></button>`:''}</div><p class="hint" id="a-bh"${on?'':' hidden'}>${w('badge')}</p><div id="a-own"></div>
+<label class="row check"><span>${w('push')}<small id="a-tip">${w(!canPush()&&iOS&&!alone?'phome':'pushtip')}</small></span><input type="checkbox" id="a-push"${on?' checked':''}${canPush()?'':' disabled'}></label><label class="row check" id="a-dr" hidden><span>${w('daily')}<small>${w('dailytip')}</small></span><input type="checkbox" id="a-daily"></label><div class="row" id="a-tr" hidden><span>${w('at')}</span><span class="v"><i></i><input type="text" readonly inputmode="none" autocomplete="off" aria-haspopup="dialog" data-when="time" id="a-time" aria-label="${w('daily')}, ${w('at')}" value="07:00"></span></div>${iOS?`<button type="button" class="row" id="a-wid" hidden><span>${w('wid')}</span><span class="val">›</span></button>`:''}</div><p class="hint" id="a-bh"${on?'':' hidden'}>${w('badge')}</p>
 <div class="rows" id="a-help"><button type="button" class="row" id="a-guide"><span>${w('guide')}</span><span class="val">›</span></button><button type="button" class="row" id="a-fb"><span>${w('fb')}</span><span class="val">›</span></button><button type="button" class="row" id="a-info"><span>${w('info')}</span><span class="val">›</span></button></div>
 <div class="acts quiets"><button type="button" class="quiet" id="a-out">${w('out')}</button></div>`);
   $('a-push').onchange=async e=>{const b=e.target;b.disabled=true;let r='';if(b.checked){r=await pushOn();if(r)b.checked=false}else await pushOff();b.disabled=false;if($('a-bh')){$('a-bh').hidden=!b.checked;morn()}if(b.checked)count();if($('a-tip'))$('a-tip').textContent=w(r||'pushtip')};
@@ -176,14 +176,20 @@ async function openAcct(){
   const morn=()=>{if(!dd.isConnected)return;$('a-dr').hidden=!$('a-push').checked||!known;$('a-tr').hidden=$('a-dr').hidden||!dd.checked;tm.previousElementSibling.textContent=tm.value};
   const keep=async()=>{const{data,error}=await sb.rpc('my_morning',{t:dd.checked?tm.value:''});if(!dd.isConnected)return;if(error){dd.checked=!!saved;if(saved)tm.value=saved}else saved=data||'';morn()};
   sb.rpc('my_morning',{}).then(({data,error})=>{if(error||!dd.isConnected)return;known=true;saved=data||'';dd.checked=!!saved;if(saved)tm.value=saved;morn();if($('a-wid'))$('a-wid').hidden=false});
-  dd.onchange=()=>{morn();keep()};tm.onchange=()=>{morn();clearTimeout(rest);rest=setTimeout(keep,300)};
-  const{data}=await sb.rpc('family_info');if(!data?.owner||!$('a-own'))return;
-  $('a-own').innerHTML=`<div class="rows"><button type="button" class="row" id="a-inv"><span>${w('invite')}</span><span class="val">${SHARE}</span></button><label class="row">${w('forgot')}<select id="a-re"><option value="">–</option>${data.logins.map(x=>`<option value="${esc(x.id)}">${esc(x.email)}</option>`).join('')}</select></label></div><div id="a-link"></div>`;
-  const link=async who=>{const{data:c,error}=await sb.rpc('make_code',who?{who}:{});if(error){$('a-link').innerHTML=`<p class="hint">${w('net')}</p>`;return}
-    const url=location.origin+location.pathname+'#code='+c.replace(/(.{4})(?=.)/g,'$1-');
-    $('a-link').innerHTML=`<p class="link">${esc(url)}</p><p class="hint">${w(who?'rlink':'link')}</p><div class="acts"><button type="button" class="main" id="a-go">${w('share')}</button></div>`;
-    $('a-go').onclick=async()=>{if(navigator.share)try{await navigator.share({text:who?'':w('itext'),url});return}catch(e){if(e.name=='AbortError')return}try{await navigator.clipboard.writeText(url);$('a-go').textContent=w('copied')}catch{}}};
-  $('a-inv').onclick=()=>link();$('a-re').onchange=e=>{if(e.target.value)link(e.target.value)}}
+  dd.onchange=()=>{morn();keep()};tm.onchange=()=>{morn();clearTimeout(rest);rest=setTimeout(keep,300)};}
+
+// ---- whoever set up the family lets others in or gives them a new password: two rows in the settings, next to the people of the family ----
+let logins=null;
+const link=async(who,title)=>{page(`${top(title)}<div id="a-link"></div>`);const{data:c,error}=await sb.rpc('make_code',who?{who}:{}).then(x=>x,e=>({error:e}));if(!$('a-link'))return;if(error){$('a-link').innerHTML=`<p class="hint">${w('net')}</p>`;return}
+  const url=location.origin+location.pathname+'#code='+c.replace(/(.{4})(?=.)/g,'$1-');
+  $('a-link').innerHTML=`<p class="link">${esc(url)}</p><p class="hint">${w(who?'rlink':'link')}</p><div class="acts"><button type="button" class="main" id="a-go">${w('share')}</button></div>`;
+  $('a-go').onclick=async()=>{if(navigator.share)try{await navigator.share({text:who?'':w('itext'),url});return}catch(e){if(e.name=='AbortError')return}try{await navigator.clipboard.writeText(url);$('a-go').textContent=w('copied')}catch{}}};
+const drawLogins=box=>{if(!logins?.owner){box.innerHTML='';return}
+  box.innerHTML=`<div class="rows"><button type="button" class="row" id="a-inv"><span>${w('invite')}</span><span class="val">${SHARE}</span></button><label class="row"><span>${w('forgot')}</span><select id="a-re" aria-label="${w('forgot')}"><option value=""></option>${logins.logins.map(x=>`<option value="${esc(x.id)}">${esc(x.email)}</option>`).join('')}</select></label></div>`;
+  $('a-inv').onclick=()=>link('',w('invite'));$('a-re').onchange=e=>{const v=e.target.value;if(v){const n=e.target.selectedOptions[0].text;e.target.value='';link(v,`${w('forgot')}<small>${esc(n)}</small>`)}}};
+const askLogins=async()=>{const{data}=await sb.rpc('family_info').then(x=>x,()=>({}));const news=data&&JSON.stringify(data)!=JSON.stringify(logins);if(data)logins=data;return news};
+// what is known shows at once, so nothing jumps; it is redrawn only if something changed
+window.fcLogins=async box=>{drawLogins(box);if(uid&&await askLogins()&&box.isConnected&&!box.contains(document.activeElement))drawLogins(box)};
 
 window.claude={use:async n=>{await inside;return n=='db'?db:n=='user'?{id:async()=>uid}:null}};
 document.addEventListener('DOMContentLoaded',()=>{

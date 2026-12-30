@@ -9,7 +9,7 @@ swap('<meta name="viewport" content="width=device-width,initial-scale=1">',`<met
 swap(/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/,'');
 swap('</head>','<link rel="stylesheet" href="shell.css"><script src="config.js"></script><script src="supabase.js"></script><script src="app.js"></script>\n</head>');
 swap('<claude-share hidden>','<claude-share>');
-swap(/(<button id="share">)<svg.*?<\/svg>/,(_,a)=>a+'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.700H5zM10.200 20.500q1.800 1.400 3.600 0"/></svg>');
+swap(/(<button id="share">)<svg.*?<\/svg>/,(_,a)=>a+'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.200" r="3.700"/><path d="M4.800 19.500q.8-5.600 7.200-5.600t7.200 5.600"/></svg>');
 swap(/share:'[^']*'(?=[\s\S]*\nde:\{)/,"share:'Account and notifications'");swap(/(\nde:\{[\s\S]*?[,{])share:'[^']*'/,(_,a)=>a+"share:'Konto und Mitteilungen'");
 swap("nomic:'The microphone is not available here. Open the calendar in a web browser and allow the microphone.'","nomic:'The microphone is not available. Please allow it for the calendar in your device settings.'");
 swap("nomic:'Das Mikrofon ist hier nicht verfügbar. Öffne den Kalender im Browser und erlaube das Mikrofon.'","nomic:'Das Mikrofon ist nicht verfügbar. Bitte erlaube es dem Kalender in den Einstellungen deines Geräts.'");
