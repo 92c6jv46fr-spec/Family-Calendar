@@ -43,6 +43,7 @@ function words(p: Push) {
   const de = p.lang == "de", d = p.data, who = d.from || (de ? "Familie" : "Family");
   if (p.kind == "msg") return { title: who, body: de ? "hat dir eine Nachricht geschrieben" : "sent you a message" };
   if (p.kind == "note") return { title: d.title || (de ? "Notiz" : "Note"), body: de ? `${who} hat dich in einer Notiz erwähnt` : `${who} mentioned you in a note` };
+  if (p.kind == "fb") return { title: de ? `Rückmeldung von ${who}` : `Feedback from ${who}`, body: d.title || "" };
   if (p.kind == "new") {
     const day = d.date ? new Date(d.date + "T12:00:00Z").toLocaleDateString(de ? "de-AT" : "en-GB", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" }) : "";
     return { title: de ? `Neuer Eintrag von ${who}` : `New entry from ${who}`, body: [d.title, [day, d.start].filter(Boolean).join(", ")].filter(Boolean).join(" · ").slice(0, 300) };
