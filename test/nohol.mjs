@@ -1,0 +1,27 @@
+// a series that leaves out public holidays: switch, saving, another country, switching off; pictures in /tmp/nohol-*.png
+import{createRequire}from'node:module';const{chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');import fs from'node:fs';
+import{choose}from'./pick.mjs';
+const D={members:[{id:'a',name:'Person 1',color:'#cbeedb',order:1,pet:'chick'}],events:[]};
+const h=fs.readFileSync('src/calendar.html','utf8').replace(/<link rel="stylesheet" href="https[^>]*>/,'').replace('const told=new Set();','const told=new Set();window.ev=()=>events;window.isOn=on;').replace('</head>',`<style>@font-face{font-family:Nunito;font-weight:200 1000;src:url(data:font/woff2;base64,${fs.readFileSync('docs/nunito.woff2').toString('base64')})}${fs.readFileSync('src/shell.css','utf8').replace(/@font-face\{[^}]*\}/g,'')}</style><script>${fs.readFileSync('src/holidays.js','utf8')}</script>
+<script>{const D=${JSON.stringify(D)},S={members:D.members,events:D.events,home:JSON.parse(localStorage.getItem('t-home')||'[]')},subs={};const tell=k=>(subs[k]||[]).forEach(f=>f({docs:(S[k]||[]).map(({id,...x})=>({id,data:()=>x})),metadata:{fromCache:false}}));
+window.tdb={S,tell,refuse:false};window.claude={use:async k=>{if(k!='db')throw 0;return{collection:k=>({onSnapshot:f=>{(subs[k]??=[]).push(f);setTimeout(()=>tell(k))}}),doc:p=>({set:async x=>{if(tdb.refuse)throw{code:'x'};const i=p.lastIndexOf('/'),k=p.slice(0,i),id=p.slice(i+1);S[k]=[...(S[k]||[]).filter(y=>y.id!=id),{...x,id}];if(k=='home')localStorage.setItem('t-home',JSON.stringify(S[k]));tell(k)},get:async()=>({exists:false,data:()=>undefined}),delete:async()=>{}})}}}}</script></head>`);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':x)},pics={};
+await Promise.all([[1180,'de'],[390,'de'],[390,'en'],[320,'de'],[320,'en']].map(async([w,l])=>{const N=w+l+' ',c=await b.newContext({viewport:{width:w,height:800},isMobile:w<700,hasTouch:true,timezoneId:'Europe/Vienna'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',N,e.message)});
+await p.clock.setFixedTime(new Date('2027-05-03T08:00:00Z'));await p.route('http://t/',r=>r.fulfill({contentType:'text/html',body:h}));await p.addInitScript(l=>{localStorage.setItem('fc-lang',JSON.stringify(l));localStorage.setItem('fc-guided','["x"]')},l);await p.goto('http://t/');await p.waitForTimeout(500);
+const E=()=>p.evaluate(()=>ev()[0]),on=d=>p.evaluate(d=>isOn(ev()[0],d),d),save=async()=>{await p.click('#ef .acts .main');await p.waitForTimeout(250)},open=async()=>{await p.click('#v-list');await p.click('#view [data-ev]:not([data-ev^="hol "])');await p.waitForTimeout(200)};
+await p.click('#add');await p.fill('#f-title','Turnen');if(!await p.isChecked('[name=who]'))await p.click('#ef .picks label:first-child');
+ok(N+'hidden without a series',!await p.isVisible('#l-nohol'));await p.selectOption('#f-repeat','yearly');ok(N+'hidden for yearly',!await p.isVisible('#l-nohol'));
+// 6 May 2027 is Ascension Day, a Thursday; 27 May is Corpus Christi
+await choose(p,'#f-date','2027-05-06');await p.selectOption('#f-repeat','weekly');ok(N+'shown, off, names the country',await p.isVisible('#l-nohol')&&!await p.isChecked('#f-nohol')&&/Österreich|Austria/.test(await p.textContent('#l-nohol')));
+await p.click('#f-nohol');await p.evaluate(()=>document.querySelector('#l-nohol').scrollIntoView({block:'center'}));await p.waitForTimeout(250);await p.screenshot({path:`/tmp/nohol-${w}-${l}.png`});
+ok(N+'fits',await p.evaluate(()=>{const r=document.querySelector('#l-nohol'),a=r.querySelector('span').getBoundingClientRect(),i=r.querySelector('input').getBoundingClientRect(),q=r.getBoundingClientRect();return a.right<=i.left&&i.right<=q.right+1&&i.width>=46&&r.scrollWidth<=r.clientWidth}));
+await save();const e=await E();ok(N+'dates are in skip, for reminders and widget',e.skip.includes('2027-05-06')&&e.skip.includes('2027-05-27')&&!e.skip.includes('2027-05-13')&&String(e.skip)==String(e.nohol),JSON.stringify(e));
+ok(N+'left out on holidays only',!await on('2027-05-06')&&await on('2027-05-13')&&await on('2027-05-20')&&!await on('2027-05-27'));
+// one more day left out by hand must survive everything
+await open();ok(N+'still on when opened again',await p.isChecked('#f-nohol'));await p.click('#f-skip');await p.waitForTimeout(250);ok(N+'day skipped by hand',!await on('2027-05-13'));
+await p.click('#setup');await p.selectOption('#landc','GB');await p.waitForTimeout(400);ok(N+'another country, other days',await on('2027-05-06')&&await on('2027-05-27')&&!await on('2027-05-13'),JSON.stringify(await E()));
+await p.selectOption('#landc','AT');await p.waitForTimeout(400);ok(N+'and back',!await on('2027-05-06')&&!await on('2027-05-27')&&!await on('2027-05-13'));await p.click('#c-done');
+await open();await p.click('#f-nohol');await save();const z=await E();ok(N+'switched off',await on('2027-05-06')&&await on('2027-05-27')&&String(z.skip)=='2027-05-13'&&!('nohol'in z),JSON.stringify(z));
+await open();await p.click('#f-nohol');await choose(p,'#f-date','2027-05-03');await p.selectOption('#f-repeat','daily');await save();ok(N+'daily: every holiday',!await on('2027-05-06')&&!await on('2027-05-17')&&await on('2027-05-18')&&!await on('2028-12-25'));
+await c.close()}));
+await b.close();console.log(bad?bad+' FAILED':'all passed');process.exit(bad?1:0);
