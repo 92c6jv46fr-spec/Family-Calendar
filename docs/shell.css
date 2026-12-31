@@ -1,3 +1,5 @@
+#af #lands .row>span{flex:none;max-width:60%}
+#af #lands select{flex:0 1 auto;min-width:0;max-width:none;text-overflow:ellipsis}
 #ef .acts:not(.quiets),#af .acts{position:sticky;bottom:-6px;z-index:2;background:var(--bg);padding:12px 0 6px;margin-bottom:-6px;box-shadow:0 -10px 12px -4px #fff}
 .tight #ef .acts:not(.quiets),.tight #af .acts{position:static;box-shadow:none}
 #af{gap:22px}
