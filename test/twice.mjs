@@ -15,5 +15,5 @@ await fill('Turnen','2027-03-01');await save();await p.click('#f-dup button');aw
 await fill('Schwimmen','2027-03-17');await save();ok(T('finds a day of a series'),/17/.test(await said()),await said());await p.click('#f-cancel');
 await fill('Urlaub','2027-04-08');await save();ok(T('finds a trip'),/8/.test(await said())&&!/15:00/.test(await said()),await said());await p.click('#f-cancel');
 await fill('Turnen','2027-02-22');await p.selectOption('#f-repeat','weekly');await save();ok(T('a new series meets a single entry'),/1/.test(await said()),await said());await p.click('#f-cancel');
-await p.evaluate(()=>edit(ev().find(x=>x.id=='1'),'2027-03-01'));await p.click('#ef .picks label:nth-child(2)');await save();ok(T('changing something else does not ask'),await p.isHidden('#edit')&&await p.evaluate(()=>ev().find(x=>x.id=='1').who.length==2));
+await p.waitForTimeout(150);await p.evaluate(()=>edit(ev().find(x=>x.id=='1'),'2027-03-01'));await p.click('#ef .picks label:nth-child(2)');await save();ok(T('changing something else does not ask'),await p.isHidden('#edit')&&await p.evaluate(()=>ev().find(x=>x.id=='1').who.length==2));
 await c.close()}));console.log(bad?bad+' FAILED':'all passed');await b.close();process.exit(bad?1:0);
