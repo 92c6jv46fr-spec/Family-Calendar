@@ -136,6 +136,8 @@ async function welcome(){
     // the first time, the guide follows once this window is closed
     if($('acct').open)$('acct').addEventListener('close',()=>setTimeout(()=>{if(calm())fc.guide()},300),{once:true})}}
 const X='<button class="x" aria-label="'+'%'+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button>',top=h=>`<h2 tabindex="-1" autofocus>${h}${X.replace('%',w('close'))}</h2>`;
+// submits the form of the window, which closes it
+const OK='<div class="acts"><button class="main" id="a-ok">OK</button></div>';
 const sheet=h=>{const d=$('acct');$('af').innerHTML=h;if(!d.open&&!document.querySelector('dialog[open]'))d.showModal()};
 const SHARE='<svg class="sh" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.500V3M6.700 6L10 2.800 13.300 6M4 10.500v4.300q0 1.900 1.900 1.900h8.200q1.900 0 1.900-1.900v-4.300" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const homeTip=()=>sheet(`${top(w('home'))}<ol class="steps"><li>${w('home1')} ${SHARE}</li><li>${w('home2')}</li><li>${w('home3')}</li></ol><div class="acts"><button class="main">${w('homego')}</button></div>`);
@@ -153,20 +155,20 @@ async function widget(){
   b.disabled=false;b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent=w('widok')}catch{b.textContent=w('pfail')}}}
 // ---- what happens to the data, also before signing in; and a word to the person who runs the app ----
 const page=h=>{const d=$('acct');$('af').innerHTML=h;if(!d.open)d.showModal();$('af').scrollTop=0;$('af').querySelector('h2')?.focus()};
-const info=()=>page(`${top(w("about"))}<div class="about">${w('info1').map(([h,t])=>`<section><h3>${h}</h3><p>${t}</p></section>`).join('')}<p class="hint">${w('stand')}</p></div>`);
+const info=()=>page(`${top(w("about"))}<div class="about">${w('info1').map(([h,t])=>`<section><h3>${h}</h3><p>${t}</p></section>`).join('')}<p class="hint">${w('stand')}</p></div>${OK}`);
 function feedback(){
   page(`${top(w('fb'))}<label class="tell"><span>${w('fbtip')}</span><textarea id="a-say" rows="6" maxlength="4000" placeholder="${w('fbph')}"></textarea></label><p class="hint" id="a-fw">${w('fbwho')}</p><div class="acts"><button type="button" class="main" id="a-send" disabled>${w('fbgo')}</button></div>`);
   const t=$('a-say'),b=$('a-send');t.oninput=()=>{b.disabled=!t.value.trim()};
   b.onclick=async()=>{b.disabled=true;const{error}=await sb.rpc('send_feedback',{body:t.value}).then(x=>x,e=>({error:e}));if(!b.isConnected)return;
     if(error){$('a-fw').textContent=w('pfail');b.disabled=false;return}
     page(`${top(w('fb'))}<p class="thanks">${w('fbok')}</p><div class="acts"><button class="main">${w('close')}</button></div>`)}}
-const readFeedback=l=>page(`${top(w('fbread'))}${l.length?`<div class="about">${l.map(x=>`<section><h3>${esc(x.name||x.email)}</h3><small>${esc(new Date(x.at).toLocaleString(get('lang')=='en'?'en-GB':'de-AT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))} · ${esc(x.email)}</small><p>${esc(x.body)}</p></section>`).join('')}</div>`:`<p class="hint">${w('fbnone')}</p>`}`);
+const readFeedback=l=>page(`${top(w('fbread'))}${l.length?`<div class="about">${l.map(x=>`<section><h3>${esc(x.name||x.email)}</h3><small>${esc(new Date(x.at).toLocaleString(get('lang')=='en'?'en-GB':'de-AT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))} · ${esc(x.email)}</small><p>${esc(x.body)}</p></section>`).join('')}</div>`:`<p class="hint">${w('fbnone')}</p>`}${OK}`);
 async function openAcct(){
   const{data:{session}}=await sb.auth.getSession(),on=!!get('push')&&canPush()&&Notification.permission=='granted'&&!!await sub().catch(()=>null);
   sheet(`${top(w('acct'))}<div class="rows"><div class="row"><span>${w('me')}<small>${esc(session?.user.email)}</small></span></div>
 <label class="row check"><span>${w('push')}<small id="a-tip">${w(!canPush()&&iOS&&!alone?'phome':'pushtip')}</small></span><input type="checkbox" id="a-push"${on?' checked':''}${canPush()?'':' disabled'}></label><label class="row check" id="a-dr" hidden><span>${w('daily')}<small>${w('dailytip')}</small></span><input type="checkbox" id="a-daily"></label><div class="row" id="a-tr" hidden><span>${w('at')}</span><span class="v"><i></i><input type="text" readonly inputmode="none" autocomplete="off" aria-haspopup="dialog" data-when="time" id="a-time" aria-label="${w('daily')}, ${w('at')}" value="07:00"></span></div>${iOS?`<button type="button" class="row" id="a-wid" hidden><span>${w('wid')}</span><span class="val">›</span></button>`:''}</div><p class="hint" id="a-bh"${on?'':' hidden'}>${w('badge')}</p>
 <div class="rows" id="a-help"><button type="button" class="row" id="a-guide"><span>${w('guide')}</span><span class="val">›</span></button><button type="button" class="row" id="a-fb"><span>${w('fb')}</span><span class="val">›</span></button><button type="button" class="row" id="a-info"><span>${w('info')}</span><span class="val">›</span></button></div>
-<div class="acts quiets"><button type="button" class="quiet" id="a-out">${w('out')}</button></div>`);
+<div class="acts quiets"><button type="button" class="quiet" id="a-out">${w('out')}</button></div>${OK}`);
   $('a-push').onchange=async e=>{const b=e.target;b.disabled=true;let r='';if(b.checked){r=await pushOn();if(r)b.checked=false}else await pushOff();b.disabled=false;if($('a-bh')){$('a-bh').hidden=!b.checked;morn()}if(b.checked)count();if($('a-tip'))$('a-tip').textContent=w(r||'pushtip')};
   $('a-guide').onclick=()=>{$('acct').close();fc.guide()};$('a-fb').onclick=feedback;$('a-info').onclick=info;
   sb.rpc('read_feedback').then(({data})=>{const h=$('a-help');if(!data||!h||$('a-fbs'))return;h.insertAdjacentHTML('beforeend',`<button type="button" class="row" id="a-fbs"><span>${w('fbread')}</span><span class="val">${data.length} ›</span></button>`);$('a-fbs').onclick=()=>readFeedback(data)},()=>{});
