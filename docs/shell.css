@@ -1,7 +1,8 @@
 #af #lands .row>span{flex:none;max-width:60%}
 #af #lands select{flex:0 1 auto;min-width:0;max-width:none;text-overflow:ellipsis}
-#ef .acts:not(.quiets),#af .acts{position:sticky;bottom:-6px;z-index:2;background:var(--bg);padding:12px 0 6px;margin-bottom:-6px;box-shadow:0 -10px 12px -4px #fff}
-.tight #ef .acts:not(.quiets),.tight #af .acts{position:static;box-shadow:none}
+#ef .acts:not(.quiets),:is(#af,#tf) .acts{position:sticky;bottom:-6px;z-index:2;background:var(--bg);padding:12px 0 6px;margin-bottom:-6px;box-shadow:0 -10px 12px -4px #fff}
+.tight #ef .acts:not(.quiets),.tight :is(#af,#tf) .acts{position:static;box-shadow:none}
+:is(#ef,#af,#tf) .acts .main{flex:1;margin:0;min-height:52px}
 #af{gap:22px}
 #af h2{position:relative;text-align:center;font-size:19px;color:var(--soft);line-height:44px;padding:0 48px;white-space:nowrap}
 #af .kinbox input{min-height:50px;padding:4px 0 6px;border:0;border-bottom:1.2px solid var(--edge);border-radius:0;background:none;box-shadow:none;font-size:21px;font-weight:500;text-align:center}
