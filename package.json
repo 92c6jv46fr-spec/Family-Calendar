@@ -10,6 +10,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "@fontsource-variable/nunito": "^6.0.1",
     "@supabase/supabase-js": "^2.121.0",
     "deno": "^2.9.10",
