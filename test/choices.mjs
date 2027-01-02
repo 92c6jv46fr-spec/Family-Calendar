@@ -16,7 +16,7 @@ const shot=async n=>{await p.waitForTimeout(250);await p.screenshot({path:`/tmp/
 // new entry
 await p.click('#add');await p.waitForTimeout(150);
 for(const q of['#f-date','#f-start','#f-last','#f-end','#f-repeat','#f-rem','#f-all'])ok(T(q+' can be tapped'),await hit(q));
-ok(T('date typed'),await choose(p,'#f-date','2027-03-15')&&await val('#f-date')=='2027-03-15',await val('#f-date'));ok(T('end day follows'),await val('#f-last')=='2027-03-15',await val('#f-last'));ok(T('date shown'),/15/.test(await p.textContent('#l-date i'))&&/2027/.test(await p.textContent('#l-date i')),await p.textContent('#l-date i'));
+ok(T('date typed'),await choose(p,'#f-date','2027-03-15')&&await val('#f-date')=='2027-03-15',await val('#f-date'));ok(T('end day follows'),await val('#f-last')=='2027-03-15',await val('#f-last'));ok(T('date shown'),/15/.test(await p.textContent('#l-date i'))&&/2027/.test(await p.textContent('#l-date i'))==(new Date().getFullYear()!=2027),await p.textContent('#l-date i'));
 ok(T('last day typed'),await choose(p,'#f-last','2027-03-18')&&await val('#f-last')=='2027-03-18',await val('#f-last'));
 ok(T('start typed'),await choose(p,'#f-start','08:30')&&await val('#f-start')=='08:30',await val('#f-start'));ok(T('end typed'),await choose(p,'#f-end','17:45')&&await val('#f-end')=='17:45',await val('#f-end'));ok(T('times shown'),await p.textContent('#l-start i')=='08:30'&&await p.textContent('#l-end i')=='17:45');
 await choose(p,'#f-start','19:00');ok(T('end stays behind the start'),await val('#f-last')>await val('#f-date')||await val('#f-end')>await val('#f-start'),await val('#f-end'));
