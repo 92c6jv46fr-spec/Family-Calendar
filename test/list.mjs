@@ -1,6 +1,6 @@
 // list view in both languages at three widths: weekday and number must never touch; picture in /tmp/listrows.png
 import{createRequire}from'node:module';const{chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');import fs from'node:fs';
-const ev=(title,who,date,start='')=>({id:title+date,title,who,date,last:date,all:!start,start,end:'',repeat:'none',rem:null,note:''}),now=new Date(),on=n=>new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()+n)).toISOString().slice(0,10);
+const ev=(title,who,date,start='')=>({id:title+date,title,who,date,last:date,all:!start,start,end:start&&'16:30',repeat:'none',rem:null,note:''}),now=new Date(),on=n=>new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()+n)).toISOString().slice(0,10);
 const D={members:[{id:'a',name:'Person 1',color:'#cbeedb',order:1,pet:'chick'}],events:[0,1,2,3,4,5,6,7,12,13].map((n,i)=>ev(['Turnen','Oma','Fest'][i%3],['a'],on(n),i%2?'15:00':''))};
 const h=fs.readFileSync('src/calendar.html','utf8').replace(/const SAMPLE=null;\n/,()=>'const SAMPLE='+JSON.stringify(D)+';\n').replace(/<link rel="stylesheet" href="https[^>]*>/,'').replace('</head>',`<style>@font-face{font-family:Nunito;font-weight:200 1000;src:url(data:font/woff2;base64,${fs.readFileSync('docs/nunito.woff2').toString('base64')})}${fs.readFileSync('src/shell.css','utf8').replace(/@font-face\{[^}]*\}/g,'')}</style></head>`);
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
