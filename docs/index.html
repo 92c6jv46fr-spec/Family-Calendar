@@ -1979,7 +1979,7 @@ ${tl=='buy'?'':`<div class="op"><div class="ps">${members.map(m=>`<button type="
 ${k=='new'?'':`<div class="end"><button type="button" class="quiet" data-tdel>${t('del')}</button><button type="button" class="main" data-tok>${t('tfin')}</button></div>`}</div>`;
 const trow=x=>{if(ted?.id==x.id)return tbox(ted,'ed');const ok=x.done||held.has(x.id),n=now();return`<div class="tr${ok?' ok':''}"><button type="button" class="ck" role="checkbox" aria-checked="${!!ok}" aria-label="${esc(x.title)}" data-tick="${esc(x.id)}"><i>${TICK}</i></button><button type="button" class="tx" data-tedit="${esc(x.id)}"><span>${esc(x.title)}${x.date&&!ok&&x.date!=n?`<small${x.date<n?' class="late"':''}>${dayName(x.date)}</small>`:''}</span>${ppl(x).length?`<span class="fs" style="flex:none">${ppl(x).map(m=>face(m)).join('')}</span>`:''}</button></div>`};
 const drawTasks=()=>{const n=now(),a=document.activeElement,box=a?.closest?.('.tk'),sel=box&&a.matches('[data-tt]')?[a.selectionStart,a.selectionEnd]:null,keep=box&&['tt','tw','td','tgo','tdel','tok','tx'].find(k=>k in a.dataset),val=keep&&a.dataset[keep];
-  const all=mine(tl),open=all.filter(x=>!x.done||held.has(x.id)).sort((x,y)=>(x.date||'9').localeCompare(y.date||'9')||(x.at||0)-(y.at||0)),done=all.filter(x=>x.done&&!held.has(x.id)).sort((x,y)=>y.done-x.done),G=[['today',open.filter(x=>x.date&&x.date<=n)],['tsoon',open.filter(x=>x.date>n)],['tany',open.filter(x=>!x.date)]].filter(g=>g[1].length);
+  const all=mine(tl),open=all.filter(x=>!x.done||held.has(x.id)).sort((x,y)=>(x.date||'9').localeCompare(y.date||'9')||(x.at||0)-(y.at||0)),done=all.filter(x=>x.done&&!held.has(x.id)).sort((x,y)=>(tl=='buy'?(y.n||0)-(x.n||0):0)||y.done-x.done),G=[['today',open.filter(x=>x.date&&x.date<=n)],['tsoon',open.filter(x=>x.date>n)],['tany',open.filter(x=>!x.date)]].filter(g=>g[1].length);
   const busy=a?.matches?.('#tf [data-td]')&&box.dataset.k;if(busy!='new')$('t-new').innerHTML=tbox(tnew,'new');
   if(busy!='ed')$('t-list').innerHTML=G.map(([k,l])=>(G.length>1||k!='tany'?`<h3>${t(k)}</h3>`:'')+l.map(trow).join('')).join('')+(done.length?`<details${tshow?' open':''}><summary>${t(tl=='buy'?'tgot':'tdone')} ${done.length}</summary>${done.map(trow).join('')}<button type="button" class="quiet" data-tclear>${t('tclear')}</button></details>`:'');
   const d=$('t-list').querySelector('details');if(d)d.ontoggle=()=>tshow=d.open;
@@ -1995,7 +1995,7 @@ const addTask=()=>{tdup=null;const v=tnew.title.trim(),i=()=>$('t-new').querySel
   // shopping: "milk, bread" makes two; what was bought before goes back on the list instead of standing there twice
   if(v){const o=tnew,more=[],names=[];tnew=blank();
     (tl=='buy'?v.split(/,\s+|;/).map(x=>x.trim()).filter(Boolean):[v]).forEach((title,n)=>{const x=tl=='buy'?{title,buy:true,at:Date.now()+n}:{...o,title,at:Date.now()},l=alike(title,tl),old=l.find(y=>!y.done);
-      if(old){names.push(old.title);more.push(x)}else if(l[0]&&tl=='buy'){held.delete(l[0].id);put('todos',{...x,title:l[0].title},l[0].id)}else put('todos',x,uid())});
+      if(old){names.push(old.title);more.push(x)}else if(l[0]&&tl=='buy'){held.delete(l[0].id);put('todos',{...x,title:l[0].title,n:(l[0].n||0)+1},l[0].id)}else put('todos',x,uid())});
     if(more.length)tdup={names,more}}
   drawTasks();
   i().focus({preventScroll:true})};
@@ -2014,7 +2014,8 @@ $('tf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=b.da
   else if('tedit'in s){endEdit();const x=todos.find(v=>v.id==s.tedit);if(x){ted={id:x.id,title:x.title,who:x.who||[],date:x.date||''};drawTasks();$('t-list').querySelector('.tk')?.scrollIntoView({block:'nearest'})}}
   else if('tick'in s){const x=todos.find(v=>v.id==s.tick);if(!x)return;const{done,...o}=x;
     // a ticked one stays in its place for a moment, so the tick is seen
-    if(done){held.delete(x.id);put('todos',o,x.id)}else{held.add(x.id);put('todos',{...o,done:Date.now()},x.id);setTimeout(()=>{if(held.delete(x.id)&&$('tasks').open)drawTasks()},900)}
+    // n: how often something bought went back on the shopping list, the most frequent stand first; a slip taken back at once does not count
+    if(done){if(!held.delete(x.id)&&x.buy)o.n=(x.n||0)+1;put('todos',o,x.id)}else{held.add(x.id);put('todos',{...o,done:Date.now()},x.id);setTimeout(()=>{if(held.delete(x.id)&&$('tasks').open)drawTasks()},900)}
     $('t-list').querySelector(`[data-tick="${CSS.escape(x.id)}"]`)?.focus({preventScroll:true})}
   else if('tdel'in s){const x=todos.find(v=>v.id==ted.id);ted=null;if(x)dropTasks([x])}
   else if('tclear'in s)dropTasks(mine(tl).filter(x=>x.done&&!held.has(x.id)));
@@ -2093,6 +2094,7 @@ return[
 [L('Einkaufsliste','Shopping list'),L('Tippe auf „Einkauf“, oder wechsle oben im Listenfenster dorthin. Auch hier hakt ihr gemeinsam ab.','Tap “Shopping”, or switch to it at the top of the list window. You tick things off together here too.'),()=>r(w(mut('To-do')),w(t('buy'),'hot'))],
 [L('Mehreres auf einmal','Several at once'),L('Trenne die Artikel mit einem Komma, dann stehen sie einzeln da.','Separate the items with a comma and each gets its own line.'),()=>btn(L('Milch, Brot','Milk, bread'))+s(...[L('Milch','Milk'),L('Brot','Bread')].map(x=>w(`<i class="ck1"></i>${x}`)))],
 [L('Wieder kaufen','Buy again'),L('Schreib etwas auf, das schon gekauft war. Es kommt zurück auf die Liste und steht nicht doppelt da.','Write down something you bought before. It goes back on the list and does not appear twice.'),()=>r(w(`<s>${L('Milch','Milk')}</s>`),i('right'),w(`<i class="ck1"></i>${L('Milch','Milk')}`))],
+[L('Oft gekauft','Bought often'),L('Was ihr am häufigsten wieder auf die Liste setzt, steht unter „Gekauft“ ganz oben. Tippe auf den Haken, und es ist wieder auf der Liste.','What you put back on the list most often is at the top of “Bought”. Tap the tick and it is on the list again.'),()=>s(...[L('Milch','Milk'),L('Brot','Bread')].map((x,k)=>w(`<i class="ck1 on${k?'':' hot'}">${i('tick')}</i><s>${x}</s>`)))],
 [L('Schon auf der Liste','Already on the list'),L('Steht etwas schon da, sagt dir der Kalender Bescheid. Mit „Trotzdem hinzufügen“ kommt es ein zweites Mal dazu.','If something is already there, the calendar tells you. “Add anyway” puts it on the list a second time.'),()=>`<div class="w l sm"><i class="ck1"></i>${L('Brot','Bread')}</div>`+btn(t('tagain'),'hot')]]},
 {id:'family',icon:TWO,name:L('Familie','Family'),pages:[
 [L('Die Einstellungen','The settings'),L('Tippe auf das Zahnrad. '+Z('Dort findest du Familie, Design, Spiel und Ansicht.','Dort findest du Familie, Design und Ansicht.')+' Alles gilt sofort, mit „OK“ schließt du das Fenster.','Tap the cogwheel. '+Z('There you find Family, Design, Game and View.','There you find Family, Design and View.')+' Every change applies at once, and “OK” closes the window.'),()=>w(GEAR,'r hot')+`<div class="gtabs">${parts().map(k=>`<span${k=='kin'?' class="on"':''}>${t('tabs')[k]}</span>`).join('')}</div>`],
