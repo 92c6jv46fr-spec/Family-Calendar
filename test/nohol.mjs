@@ -8,7 +8,7 @@ window.tdb={S,tell,refuse:false};window.claude={use:async k=>{if(k!='db')throw 0
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':x)},pics={};
 await Promise.all([[1180,'de'],[390,'de'],[390,'en'],[320,'de'],[320,'en']].map(async([w,l])=>{const N=w+l+' ',c=await b.newContext({viewport:{width:w,height:800},isMobile:w<700,hasTouch:true,timezoneId:'Europe/Vienna'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{bad++;console.log('ERR',N,e.message)});
 await p.clock.setFixedTime(new Date('2027-05-03T08:00:00Z'));await p.route('http://t/',r=>r.fulfill({contentType:'text/html',body:h}));await p.addInitScript(l=>{localStorage.setItem('fc-lang',JSON.stringify(l));localStorage.setItem('fc-guided','["x"]')},l);await p.goto('http://t/');await p.waitForTimeout(500);
-const E=()=>p.evaluate(()=>ev()[0]),on=d=>p.evaluate(d=>isOn(ev()[0],d),d),save=async()=>{await p.click('#ef .acts .main');await p.waitForTimeout(250)},open=async()=>{await p.click('#v-list');await p.click('#view [data-ev]:not([data-ev^="hol "])');await p.waitForTimeout(200)};
+const E=()=>p.evaluate(()=>ev()[0]),on=d=>p.evaluate(d=>isOn(ev()[0],d),d),save=async()=>{await p.click('#ef .acts .main');await p.waitForTimeout(250)},open=async(all=1)=>{await p.click('#v-list');await p.click('#view [data-ev]:not([data-ev^="hol "])');await p.waitForTimeout(200);if(all)await p.click('[data-one=""]')};
 await p.click('#add');await p.fill('#f-title','Turnen');if(!await p.isChecked('[name=who]'))await p.click('#ef .picks label:first-child');
 ok(N+'hidden without a series',!await p.isVisible('#l-nohol'));await p.selectOption('#f-repeat','yearly');ok(N+'hidden for yearly',!await p.isVisible('#l-nohol'));
 // 6 May 2027 is Ascension Day, a Thursday; 27 May is Corpus Christi
@@ -18,7 +18,7 @@ ok(N+'fits',await p.evaluate(()=>{const r=document.querySelector('#l-nohol'),a=r
 await save();const e=await E();ok(N+'dates are in skip, for reminders and widget',e.skip.includes('2027-05-06')&&e.skip.includes('2027-05-27')&&!e.skip.includes('2027-05-13')&&String(e.skip)==String(e.nohol),JSON.stringify(e));
 ok(N+'left out on holidays only',!await on('2027-05-06')&&await on('2027-05-13')&&await on('2027-05-20')&&!await on('2027-05-27'));
 // one more day left out by hand must survive everything
-await open();ok(N+'still on when opened again',await p.isChecked('#f-nohol'));await p.click('#f-skip');await p.waitForTimeout(250);ok(N+'day skipped by hand',!await on('2027-05-13'));
+await open(0);ok(N+'still on when opened again',await p.isChecked('#f-nohol'));await p.click('#f-del');await p.waitForTimeout(250);ok(N+'day skipped by hand',!await on('2027-05-13'));
 await p.click('#setup');await p.selectOption('#landc','GB');await p.waitForTimeout(400);ok(N+'another country, other days',await on('2027-05-06')&&await on('2027-05-27')&&!await on('2027-05-13'),JSON.stringify(await E()));
 await p.selectOption('#landc','AT');await p.waitForTimeout(400);ok(N+'and back',!await on('2027-05-06')&&!await on('2027-05-27')&&!await on('2027-05-13'));await p.click('#c-done');
 await open();await p.click('#f-nohol');await save();const z=await E();ok(N+'switched off',await on('2027-05-06')&&await on('2027-05-27')&&String(z.skip)=='2027-05-13'&&!('nohol'in z),JSON.stringify(z));
