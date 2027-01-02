@@ -13,9 +13,11 @@ const none=gone?(de?'Bitte neu einrichten':'Please set up again'):!data?(de?'Kei
 const w=new ListWidget(),fam=config.widgetFamily||'medium';w.url=FC.page;
 // shortly after midnight at the latest, so the date is right
 const night=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,1);w.refreshAfterDate=new Date(Math.min(night.getTime(),now.getTime()+20*6e4));
+// only the large widget has room for the end as well
+const hours=e=>e.start&&fam=='large'&&e.end?e.start+'–'+e.end:e.start;
 const row=(box,e,size)=>{const s=box.addStack();s.centerAlignContent();s.spacing=6;const bars=s.addStack();bars.spacing=1;
   for(const c of(e.who.length?e.who:['#ffe08a']).slice(0,4)){const b=bars.addStack();b.size=new Size(e.who.length>1?3:4,size+3);b.backgroundColor=C(/^#[0-9a-f]{6}$/i.test(c)?c:'#cbe6fa');b.cornerRadius=1.5}
-  const lead=e.d?say(at(e.d),{weekday:'short'}).replace('.','')+(e.start?' '+e.start:''):e.start;if(lead){const t=s.addText(lead);t.font=R(size-2);t.textColor=SOFT;t.lineLimit=1}
+  const lead=e.d?say(at(e.d),{weekday:'short'}).replace('.','')+(e.start?' '+hours(e):''):hours(e);if(lead){const t=s.addText(lead);t.font=R(size-2);t.textColor=SOFT;t.lineLimit=1}
   const t=s.addText(e.title||'');t.font=R(size,'semi');t.textColor=INK;t.lineLimit=1;s.addSpacer()};
 const tile=(box,big)=>{const mid=f=>{const s=box.addStack();s.addSpacer();f(s);s.addSpacer()};
   mid(s=>{const p=s.addStack();p.backgroundColor=C('#ffe7de');p.cornerRadius=11;p.setPadding(3,12,3,12);const t=p.addText(say(now,{weekday:'long'}));t.font=R(12);t.textColor=C('#a9512f');t.lineLimit=1;t.minimumScaleFactor=.7});
